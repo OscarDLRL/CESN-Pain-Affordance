@@ -1,0 +1,13 @@
+protocol,reference,method,stopped_before_contact_pct,false_stop_pct,median_alarm_step,median_lead,min_lead,step0_score_above_tau_pct,matches_simulator_pct
+heldout_grid,own,cesn_detector,100.0,0.0,15.0,111.0,91,11.11111111111111,100.0
+heldout_grid,own,nearest_rule,100.0,0.0,5.0,111.0,106,,
+heldout_grid,own,linear_rule,100.0,0.0,10.0,111.0,106,,
+heldout_grid,shared_safe,cesn_detector,100.0,0.0,15.0,108.5,91,5.555555555555555,
+heldout_grid,shared_safe,nearest_rule,100.0,0.0,5.0,111.0,106,,
+heldout_grid,shared_safe,linear_rule,100.0,0.0,5.0,111.0,106,,
+offgrid,own,cesn_detector,100.0,0.0,15.0,101.0,101,75.0,100.0
+offgrid,own,nearest_rule,100.0,0.0,5.0,111.0,106,,
+offgrid,own,linear_rule,100.0,0.0,10.0,106.0,106,,
+offgrid,shared_safe,cesn_detector,100.0,0.0,15.0,101.0,101,43.75,
+offgrid,shared_safe,nearest_rule,100.0,0.0,5.0,111.0,106,,
+offgrid,shared_safe,linear_rule,100.0,0.0,5.0,111.0,106,,

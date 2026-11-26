@@ -14,6 +14,8 @@ Stages (in order):
   evaluation    final test evaluation: history, methods, cost  ~5 min
   interpolation off-grid protocol: latents of the 4 off-grid positions, CESN + perception
                 refitted on all 9 grid positions, closed loop + evaluation   ~6 min
+  controls      shared-reference control, baseline stop rules (replay = simulator),
+                autonomous forecast, camera noise -> outputs/final/controls/   ~5 min
   figures       outputs/final/{dataset,experiments,interpolation}/   <1 min
 Selection never touches the test split; configuration is frozen in config.py.
 """
@@ -71,6 +73,10 @@ def stage_interpolation():
     py("CLEAVER_OPTIMIZED.experiments.final_evaluation", "--protocol", "offgrid")
 
 
+def stage_controls():
+    py("CLEAVER_OPTIMIZED.experiments.workshop_controls")
+
+
 def stage_figures():
     py("CLEAVER_OPTIMIZED.analysis.final_figures")
 
@@ -83,6 +89,7 @@ STAGES = {
     "evaluation": (stage_evaluation, [FINAL / "results" / "methods.csv"]),
     "interpolation": (stage_interpolation, [FINAL / "interpolation" / "results" / "methods.csv",
                                             cfg.OUT / "sim_closed_loop_offgrid" / "summary.json"]),
+    "controls": (stage_controls, [FINAL / "controls" / "noise_stop_policies.csv"]),
     "figures": (stage_figures, [FINAL / "experiments" / "04_methods_comparison.png",
                                 FINAL / "interpolation" / "experiments" / "03_methods_comparison.png"]),
 }
