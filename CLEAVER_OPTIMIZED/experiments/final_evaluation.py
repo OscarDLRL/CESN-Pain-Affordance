@@ -1,4 +1,4 @@
-"""Classification-only comparison; matched observation schedules and latent-only timing."""
+"""Final test evaluation of the CESN inversion: accuracy history (batch = incremental), latent-only cost, perception."""
 import argparse
 import json
 import time
@@ -11,20 +11,6 @@ from CLEAVER_OPTIMIZED.experiments.discrete_inference import Incremental, fixed_
 
 FRAMES=[1,2,3,5,8,10,12,15,23,34,45,67,90,111,140,170,222]
 STRIDES=[1,5,10]
-
-def features(d,n,k,xy):
-    y=d['yn'][:,:n:k]
-    return torch.cat([d['static_n'],xy,y[:,-1],y.mean(1),torch.ones_like(y[:,:1,0])],1)
-
-def ridge(A,label):
-    A=A.double(); Y=torch.as_tensor(2*label-1,device=A.device,dtype=A.dtype)
-    R=10*torch.eye(A.shape[1],device=A.device,dtype=A.dtype); R[-1,-1]=0
-    return torch.linalg.solve(A.T@A+R,A.T@Y).float()
-
-def nearest_features(d,n,k,xy):
-    # All methods have access to the same visual and spatial inputs.
-    y=d['yn'][:,:n:k].flatten(1)
-    return torch.cat([d['static_n']/d['static_n'].shape[1]**.5,xy/2**.5,y/y.shape[1]**.5],1)
 
 def timed(fn,reps=30,prepare=lambda:None):
     for _ in range(3): prepare(); fn()
@@ -40,8 +26,7 @@ def main():
     device=torch.device('cuda'); torch.manual_seed(cfg.SEED); torch.set_float32_matmul_precision('high')
     off=a.protocol=='offgrid'; out=cfg.OUT/'final'/('interpolation/results' if off else 'results'); out.mkdir(parents=True,exist_ok=True)
     model,info,lo,hi,d=fit_deployment_cesn(device,protocol=a.protocol)
-    tr,te=d['train'],d['test']; perception=deployment_perception(a.protocol)
-    xt,_=perceived_xy(tr,perception,lo,hi,cfg.RGB)
+    te=d['test']; perception=deployment_perception(a.protocol)
     xv,p=perceived_xy(te,perception,lo,hi,cfg.OFFGRID if off else cfg.RGB)
     labels=te['label']; methods=[]; hist=[]; cost=[]
     spatial=np.linalg.norm(p-te['xy'],axis=1)*1000
@@ -58,9 +43,6 @@ def main():
             # Tie-breaking is identical (argmin selects SAFE).
             batch=row('cesn_batch',n,k,L.argmin(1)); online=row('cesn_incremental',n,k,inc.argmin(1))
             methods.extend([batch,online]); hist.append({key:v for key,v in online.items() if key!='method'})
-            R=nearest_features(tr,n,k,xt); W=ridge(features(tr,n,k,xt),tr['label'])
-            j=torch.cdist(nearest_features(te,n,k,xv),R).argmin(1).cpu().numpy()
-            methods.append(row('nearest',n,k,tr['label'][j])); methods.append(row('linear',n,k,(features(te,n,k,xv)@W>0).long()))
             # Time one actual observation at the end of an equally long prefix.
             # Incremental state is prepared outside the timer, as in deployment.
             if not off and n==111:
@@ -71,11 +53,10 @@ def main():
                     state.r,state.prev,state.sq,state.t,state.count=saved[0],saved[1],saved[2].clone(),saved[3],saved[4]
                 def incremental():
                     return state.step(one['yn'][:,n-1]).argmin(1)
-                jobs={'cesn_batch':lambda:fixed_losses(model,one,x1,n,k).argmin(1), 'cesn_incremental':incremental,
-                      'nearest':lambda:torch.cdist(nearest_features(one,n,k,x1),R).argmin(1), 'linear':lambda:(features(one,n,k,x1)@W>0)}
+                jobs={'cesn_batch':lambda:fixed_losses(model,one,x1,n,k).argmin(1), 'cesn_incremental':incremental}
                 for name,fn in jobs.items():
                     ms,p95=timed(fn,prepare=restore if name=='cesn_incremental' else lambda:None); cost.append(dict(method=name,frames=n,obs_every=k,ms=ms,p95_ms=p95,scope='latent_only'))
-            print(f'k={k} n={n}: '+ ' | '.join(f"{r['method']} {r['accuracy_pct']:.1f}%" for r in methods[-4:]),flush=True)
+            print(f'k={k} n={n}: '+ ' | '.join(f"{r['method']} {r['accuracy_pct']:.1f}%" for r in methods[-2:]),flush=True)
     cesn.csv_write(out/'history.csv',hist); cesn.csv_write(out/'methods.csv',methods)
     if cost: cesn.csv_write(out/'cost.csv',cost)
     sim=cfg.OUT/('sim_closed_loop_offgrid' if off else 'sim_closed_loop')/'summary.json'

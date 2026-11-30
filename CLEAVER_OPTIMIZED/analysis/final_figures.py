@@ -4,8 +4,8 @@ dataset/01_knife_positions.png       one simulator image with the 9 cleaver posi
 dataset/02_robot_initial_positions.png  the 9 robot start positions (fixed cleaver)
 experiments/01_reconstruction.png    real vs autoencoder reconstruction (test pair, SAFE and PAIN)
 experiments/02_context_history.png   SAFE/PAIN accuracy as the history grows
-experiments/03_computational_cost.png  cost per decision of every method
-experiments/04_methods_comparison.png  classification-only comparison
+experiments/03_computational_cost.png  CESN cost per decision (batch vs incremental inversion)
+experiments/05_deployment_latency.png  closed-loop detector latency
 
 Reads outputs/final/results/*.csv (experiments.final_evaluation) and the checkpoints.
 
@@ -179,7 +179,7 @@ def context_history(out, contact, res=RES, subtitle=TEST_SUB, name="02_context_h
     ax.set_xscale('log'); ax.set_xlabel('Elapsed sequence steps (log scale)'); ax.set_ylabel('SAFE/PAIN accuracy (%)'); ax.set_ylim(0,105)
     mark_contact(ax,contact); ax.legend(); ax.set_title(subtitle,loc='left'); fig.tight_layout(); fig.savefig(out/name); plt.close(fig)
 
-NAMES={'cesn_batch':'CESN batch inversion','cesn_incremental':'CESN incremental inversion','nearest':'Nearest trajectory','linear':'Linear ridge'}
+NAMES={'cesn_batch':'CESN batch inversion','cesn_incremental':'CESN incremental inversion'}
 
 def computational_cost(out):
     rows = read_csv(RES / 'cost.csv')
@@ -187,10 +187,11 @@ def computational_cost(out):
         r for r in rows
         if int(r['frames']) == 111
         and int(r['obs_every']) == 5
+        and r['method'] in NAMES
     ]
 
-    if len(pick) != 4:
-        raise ValueError('Regenerate classification-only cost.csv first')
+    if len(pick) != len(NAMES):
+        raise ValueError('Regenerate cost.csv first (experiments.final_evaluation)')
 
     fig, ax = plt.subplots(figsize=(7.2, 3.2))
 
@@ -229,7 +230,7 @@ def computational_cost(out):
 
     ax.grid(axis='y', visible=False)
     ax.set_xlabel('Median inference latency (ms)')
-    ax.set_title('Computational cost per decision', loc='left')
+    ax.set_title('CESN cost per decision', loc='left')
     ax.legend(loc='lower right', fontsize=8)
 
     fig.tight_layout()
@@ -264,16 +265,6 @@ def computational_cost(out):
         fig.tight_layout()
         fig.savefig(out / '05_deployment_latency.png')
         plt.close(fig)
-def methods_comparison(out, contact, res=RES, subtitle=TEST_SUB, name="04_methods_comparison.png"):
-    rows=read_csv(res/'methods.csv'); fig,axes=plt.subplots(1,3,figsize=(12,3.5),sharey=True)
-    for ax,k in zip(axes,(1,5,10)):
-        for i,(m,label) in enumerate(NAMES.items()):
-            rr=[r for r in rows if r['method']==m and int(r['obs_every'])==k]
-            ax.plot([int(r['frames']) for r in rr],[float(r['accuracy_pct']) for r in rr],marker='o',color=SERIES[i],label=label,ls='--' if m=='cesn_incremental' else '-')
-        ax.set_xscale('log'); ax.set_ylim(0,105); ax.set_title(f'Observation every {k} step(s)'); ax.set_xlabel('Elapsed steps'); mark_contact(ax,contact)
-    axes[0].set_ylabel('SAFE/PAIN accuracy (%)'); handles,labels=axes[0].get_legend_handles_labels(); fig.legend(handles,labels,loc='lower center',ncol=2); fig.suptitle(subtitle); fig.tight_layout(rect=(0,.15,1,.93)); fig.savefig(out/name); plt.close(fig)
-
-
 def offgrid_positions(out):
     """2x2 grid of the 4 off-grid cleaver positions (fixed robot start)."""
     with h5py.File(cfg.OFFGRID, "r") as f:
@@ -298,9 +289,8 @@ def main():
     reconstruction(ex)
     context_history(ex, contact)
     computational_cost(ex)
-    methods_comparison(ex, contact)
     ires = FINAL / "interpolation" / "results"
-    if (ires / "methods.csv").exists():
+    if (ires / "history.csv").exists():
         ids, iex = FINAL / "interpolation" / "dataset", FINAL / "interpolation" / "experiments"
         ids.mkdir(parents=True, exist_ok=True)
         iex.mkdir(parents=True, exist_ok=True)
@@ -309,7 +299,6 @@ def main():
         reconstruction(iex, cfg.OFFGRID, INTERP_PAIR,
                        f"Autoencoder reconstruction, off-grid pair {INTERP_PAIR} (position I3, never seen)")
         context_history(iex, icontact, ires, INTERP_SUB)
-        methods_comparison(iex, icontact, ires, INTERP_SUB, name="03_methods_comparison.png")
     print("DONE", FINAL, flush=True)
 
 

@@ -10,7 +10,6 @@ For every level (5 reservoir seeds where the CESN is involved):
   zero_shot      CESN fitted on the OWN Panda (deployed protocol), tested on the other agent at the held-out grid
                  positions (K5, K6) and at the off-grid positions.
   zero_shot_true the same with the true grasp goal instead of the perceived one (isolates perception, matters for yaw)
-  baselines      nearest trajectory and linear ridge fitted on the own Panda, same stop rule (2 consecutive)
   adapt_other    readout refitted on the OTHER agent at the fitting positions (AE and reservoir unchanged)
   adapt_joint    readout refitted on own + other agent; tested on the other agent and on the own Panda
   latent_shift   NRMSE between the other agent's and the own latents of the same trajectory (normalised units)
@@ -28,7 +27,6 @@ import torch
 from CLEAVER_OPTIMIZED import config as cfg
 from CLEAVER_OPTIMIZED.cesn import model as cesn
 from CLEAVER_OPTIMIZED.experiments import genuine_generalisation as G
-from CLEAVER_OPTIMIZED.experiments.final_evaluation import features, nearest_features, ridge
 
 OBS = cfg.ROOT / "datasets" / "observed"
 OUT = cfg.OUT / "final" / "observed_agent"
@@ -87,40 +85,12 @@ def first_alarm(votes, steps):
     return None
 
 
-@torch.no_grad()
-def baselines(d, xt, xv):
-    tr, te = d["train"], d["test"]
-    steps = np.arange(0, cfg.SEQ_LEN, G.K)
-    votes = {"nearest": np.zeros((len(te["label"]), len(steps)), bool), "linear": np.zeros((len(te["label"]), len(steps)), bool)}
-    for s_i, t in enumerate(steps):
-        n = t + 1
-        W = ridge(features(tr, n, G.K, xt), tr["label"])
-        votes["linear"][:, s_i] = (features(te, n, G.K, xv) @ W > 0).cpu().numpy()
-        j = torch.cdist(nearest_features(te, n, G.K, xv), nearest_features(tr, n, G.K, xt)).argmin(1).cpu().numpy()
-        votes["nearest"][:, s_i] = tr["label"][j] == 1
-    out = {}
-    lab, contact = te["label"], te["contact"]
-    for m, v in votes.items():
-        alarms = [first_alarm(row, steps) for row in v]
-        pain, safe = np.flatnonzero(lab == 1), np.flatnonzero(lab == 0)
-        lead = [int(contact[i]) - alarms[i] for i in pain if alarms[i] is not None and alarms[i] < contact[i]]
-        acc = (v == lab[:, None]).all(0)
-        bad = np.flatnonzero(~acc)
-        out[m] = dict(stopped_pct=100 * len(lead) / len(pain), false_stop_pct=100 * float(np.mean([alarms[i] is not None for i in safe])),
-                      first100_k5=int(steps[bad[-1] + 1] + 1) if len(bad) and bad[-1] + 1 < len(steps) else (1 if not len(bad) else None),
-                      acc_final=100 * float(np.mean(v[:, -1] == lab)))
-    return out
-
-
-def evaluate(fit, test, test_rgb, dev, seeds, true_goal=False, with_baselines=False, tag=None, fit_rgb=cfg.RGB):
+def evaluate(fit, test, test_rgb, dev, seeds, true_goal=False, tag=None, fit_rgb=cfg.RGB):
     rows = []
     d, xt, xv, perr, info = G.fold(fit, test, test_rgb, dev, fit_path=fit_rgb)
     if true_goal:
         xt, xv = d["train"]["xyn"], d["test"]["xyn"]
         perr = np.zeros(1)
-    if with_baselines:
-        for m, r in baselines(d, xt, xv).items():
-            rows.append(dict(**tag, method=m, seed=None, perception_mm=float(perr.mean()), **r))
     for seed in seeds:
         model = cesn.build_c161(dev, seed)
         model.fit(d["train"], cfg.RIDGE)
@@ -145,8 +115,8 @@ def run(dev, seeds):
     own_fit, own_test = G.take(own_g, ~test_mask(own_g)), G.take(own_g, test_mask(own_g))
     rows, shift = [], []
     # reference: the own Panda under the same code
-    rows += evaluate(own_fit, own_test, cfg.RGB, dev, seeds, with_baselines=True, tag=dict(level="own", protocol="zero_shot_grid"))
-    rows += evaluate(own_g, own_o, cfg.OFFGRID, dev, seeds, with_baselines=True, tag=dict(level="own", protocol="zero_shot_offgrid"))
+    rows += evaluate(own_fit, own_test, cfg.RGB, dev, seeds, tag=dict(level="own", protocol="zero_shot_grid"))
+    rows += evaluate(own_g, own_o, cfg.OFFGRID, dev, seeds, tag=dict(level="own", protocol="zero_shot_offgrid"))
     info = cesn.normalize({"train": G.take(own_g, ~test_mask(own_g)), "x": G.take(own_g, test_mask(own_g))}, dev)[0]
     for lv in LEVELS:
         t0 = time.perf_counter()
@@ -156,10 +126,10 @@ def run(dev, seeds):
         zo, so = latent_shift(own_o, o, info)
         shift.append(dict(level=lv, dynamic_nrmse_grid=zg, static_rel_grid=sg, dynamic_nrmse_offgrid=zo, static_rel_offgrid=so))
         P = rgb_path(lv, "grid")
-        rows += evaluate(own_fit, oth_test, P, dev, seeds, with_baselines=True, tag=dict(level=lv, protocol="zero_shot_grid"))
-        rows += evaluate(own_g, o, rgb_path(lv, "offgrid"), dev, seeds, with_baselines=True, tag=dict(level=lv, protocol="zero_shot_offgrid"))
+        rows += evaluate(own_fit, oth_test, P, dev, seeds, tag=dict(level=lv, protocol="zero_shot_grid"))
+        rows += evaluate(own_g, o, rgb_path(lv, "offgrid"), dev, seeds, tag=dict(level=lv, protocol="zero_shot_offgrid"))
         rows += evaluate(own_fit, oth_test, P, dev, seeds, true_goal=True, tag=dict(level=lv, protocol="zero_shot_grid_true_goal"))
-        rows += evaluate(oth_fit, oth_test, P, dev, seeds, with_baselines=True, tag=dict(level=lv, protocol="adapt_other_grid"), fit_rgb=P)
+        rows += evaluate(oth_fit, oth_test, P, dev, seeds, tag=dict(level=lv, protocol="adapt_other_grid"), fit_rgb=P)
         joint = merge(own_fit, oth_fit)
         tg = lv.startswith("yaw")  # mixed viewpoints: one homography cannot serve both, use the true goal
         rows += evaluate(joint, oth_test, P, dev, seeds, true_goal=tg, tag=dict(level=lv, protocol="adapt_joint_grid_other"))

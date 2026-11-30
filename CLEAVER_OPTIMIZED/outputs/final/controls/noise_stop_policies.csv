@@ -1,13 +1,5 @@
 protocol,reference,sigma,method,stopped_before_contact_pct,false_stop_pct,median_alarm_step,median_lead,min_lead,step0_score_above_tau_pct
 noisy,own,0,cesn_detector,100.0,0.0,15.0,111.0,91,11.11111111111111
-noisy,own,0,nearest_rule,100.0,0.0,5.0,111.0,106,
-noisy,own,0,linear_rule,100.0,0.0,10.0,111.0,106,
 noisy,own,2,cesn_detector,100.0,0.0,15.0,111.0,91,11.11111111111111
-noisy,own,2,nearest_rule,100.0,0.0,7.5,111.0,106,
-noisy,own,2,linear_rule,100.0,0.0,10.0,111.0,106,
 noisy,own,5,cesn_detector,100.0,0.0,15.0,111.0,91,11.11111111111111
-noisy,own,5,nearest_rule,100.0,0.0,10.0,111.0,106,
-noisy,own,5,linear_rule,100.0,0.0,7.5,111.0,106,
 noisy,own,10,cesn_detector,100.0,0.0,15.0,106.0,91,11.11111111111111
-noisy,own,10,nearest_rule,100.0,0.0,7.5,111.0,106,
-noisy,own,10,linear_rule,100.0,0.0,15.0,106.0,101,

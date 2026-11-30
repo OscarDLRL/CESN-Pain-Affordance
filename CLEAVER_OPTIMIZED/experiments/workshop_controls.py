@@ -3,14 +3,13 @@ every model / threshold is the frozen deployment configuration).
 
 A. Initial-scene cue.  Recorded frame 1 (the reference) is captured after the first
    planned action, so SAFE and PAIN references of a pair already differ slightly.
-   - static-only probes: can z_static alone predict the label?
+   - static-only check: distance between the z_static of a pair vs between pairs
    - shared-reference control: both variants of a pair use the SAFE frame-1 image
      as reference (identical z_static, identical perceived XY, z_dynamic re-encoded
-     against it). Every method is refitted on the control latents.
-B. Stop policies.  The closed-loop replay is pixel-identical to the dataset before
+     against it). The CESN is refitted on the control latents.
+B. Stop policy.  The closed-loop replay is pixel-identical to the dataset before
    the stop (replay MAE 0), so the deployed rule (k=5, tau, 2 consecutive) applied
-   to dataset latents reproduces the simulator decisions. The same rule
-   (2 consecutive PAIN predictions) is applied to the nearest and linear baselines.
+   to dataset latents reproduces the simulator decisions.
 D. Camera noise. Test RGB (reference and every frame) receives Gaussian pixel noise
    (sigma in gray levels, fixed seed); perception and encoders see the noisy images.
    Models are fitted on clean training data.
@@ -32,7 +31,6 @@ from CLEAVER_OPTIMIZED.autoencoder.model import load_checkpoint
 from CLEAVER_OPTIMIZED.cesn import model as cesn
 from CLEAVER_OPTIMIZED.detector import deployment_perception
 from CLEAVER_OPTIMIZED.experiments.discrete_inference import history, perceived_xy
-from CLEAVER_OPTIMIZED.experiments.final_evaluation import features, nearest_features, ridge
 
 AE = cfg.OUT / "autoencoder" / cfg.AE_RUN
 OUT = cfg.OUT / "final" / "controls"
@@ -171,28 +169,14 @@ def run_protocol(protocol, grid, offgrid, shared, dev, extra=None):
     for k in (1, K):
         L = history(model, te, xv, k).cpu().numpy()
         for n in FRAMES:
-            W = ridge(features(tr, n, k, xt), tr["label"])
-            j = torch.cdist(nearest_features(te, n, k, xv), nearest_features(tr, n, k, xt)).argmin(1).cpu().numpy()
-            preds = dict(cesn=L[:, n - 1].argmin(1), nearest=tr["label"][j],
-                         linear=(features(te, n, k, xv) @ W > 0).long().cpu().numpy())
-            for m, p in preds.items():
-                acc.append(dict(**tag, method=m, obs_every=k, frames=n, accuracy_pct=100 * float(np.mean(p == lab))))
+            p = L[:, n - 1].argmin(1)
+            acc.append(dict(**tag, method="cesn", obs_every=k, frames=n, accuracy_pct=100 * float(np.mean(p == lab))))
     # stop policies at the deployed schedule
     L = history(model, te, xv, K).cpu().numpy()
     steps = np.arange(0, cfg.SEQ_LEN, K)
     score = (L[:, steps, 0] - L[:, steps, 1]) / (L[:, steps].sum(2) + 1e-12)
     stops = [dict(**tag, **stop_summary("cesn_detector", [first_alarm(s > cfg.DETECT_TAU, steps) for s in score], te))]
     stops[0]["step0_score_above_tau_pct"] = 100 * float(np.mean(score[:, 0] > cfg.DETECT_TAU))
-    votes = {"nearest": np.zeros((len(lab), len(steps)), bool), "linear": np.zeros((len(lab), len(steps)), bool)}
-    Rn = {}
-    for s_i, t in enumerate(steps):
-        n = t + 1
-        W = ridge(features(tr, n, K, xt), tr["label"])
-        votes["linear"][:, s_i] = (features(te, n, K, xv) @ W > 0).cpu().numpy()
-        j = torch.cdist(nearest_features(te, n, K, xv), nearest_features(tr, n, K, xt)).argmin(1).cpu().numpy()
-        votes["nearest"][:, s_i] = tr["label"][j] == 1
-    for m, v in votes.items():
-        stops.append(dict(**tag, **stop_summary(f"{m}_rule", [first_alarm(row, steps) for row in v], te)))
     alarms_cesn = [first_alarm(s > cfg.DETECT_TAU, steps) for s in score]
     return model, d, xt, xv, acc, stops, alarms_cesn
 
@@ -232,20 +216,13 @@ def forecast(model, d, xt, xv, dev):
 
 
 def static_probe(d, dev):
-    tr, te = d["train"], d["test"]
-    s_tr, s_te = tr["static_n"], te["static_n"]
-    A = torch.cat([s_tr, torch.ones_like(s_tr[:, :1])], 1)
-    W = ridge(A, tr["label"])
-    lin = (torch.cat([s_te, torch.ones_like(s_te[:, :1])], 1) @ W > 0).long().cpu().numpy()
-    near = tr["label"][torch.cdist(s_te, s_tr).argmin(1).cpu().numpy()]
+    te = d["test"]
     S = te["static"]
     idx = {(p, l): i for i, (p, l) in enumerate(zip(te["pair"], te["label"]))}
     within = [np.linalg.norm(S[idx[p, 0]] - S[idx[p, 1]]) for p in sorted(set(te["pair"]))]
     D = np.linalg.norm(S[:, None] - S[None], axis=-1)
     other = D[te["pair"][:, None] != te["pair"][None]]
-    return dict(linear_static_only_pct=100 * float(np.mean(lin == te["label"])),
-                nearest_static_only_pct=100 * float(np.mean(near == te["label"])),
-                within_pair_distance_median=float(np.median(within)),
+    return dict(within_pair_distance_median=float(np.median(within)),
                 between_pair_distance_median=float(np.median(other)),
                 within_pair_distance_max=float(np.max(within)),
                 between_pair_distance_min=float(np.min(other)))
