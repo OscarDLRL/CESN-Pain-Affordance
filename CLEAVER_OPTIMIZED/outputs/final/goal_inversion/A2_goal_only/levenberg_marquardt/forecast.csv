@@ -1,0 +1,4 @@
+arch,method,set,seed,nrmse_after_n23,nrmse_after_n45
+A2_goal_only,levenberg_marquardt,validation,42,1.0810193858653994,0.7665218392522833
+A2_goal_only,levenberg_marquardt,test,42,1.0460131717354768,0.8369510236071974
+A2_goal_only,levenberg_marquardt,offgrid,42,0.9004929653569941,0.6645881781986933

@@ -1,0 +1,4 @@
+arch,method,set,seed,nrmse_after_n23,nrmse_after_n45
+A2_goal_only,coarse_to_fine,validation,42,1.1098394168084944,0.7881965697615406
+A2_goal_only,coarse_to_fine,test,42,1.0738650074476999,0.8704286537482231
+A2_goal_only,coarse_to_fine,offgrid,42,0.930389446397374,0.6763965493005016

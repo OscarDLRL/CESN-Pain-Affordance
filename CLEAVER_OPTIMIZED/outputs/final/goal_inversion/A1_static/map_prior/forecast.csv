@@ -1,0 +1,4 @@
+arch,method,set,seed,nrmse_after_n23,nrmse_after_n45
+A1_static,map_prior,validation,42,0.44234091682482274,0.4460327335005343
+A1_static,map_prior,test,42,0.37441105866363406,0.3624487372640023
+A1_static,map_prior,offgrid,42,0.39647345151206614,0.39379028226079277

@@ -1,0 +1,4 @@
+arch,method,set,seed,nrmse_after_n23,nrmse_after_n45
+A2_goal_only,perceived_goal,validation,42,0.7835363870560261,0.5374993397653177
+A2_goal_only,perceived_goal,test,42,0.7592684533984284,0.45297123608502815
+A2_goal_only,perceived_goal,offgrid,42,0.49209476700035604,0.45338562388499737

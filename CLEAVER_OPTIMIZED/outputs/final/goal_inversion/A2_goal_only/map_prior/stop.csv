@@ -1,0 +1,4 @@
+arch,method,set,seed,first100_k5,stopped_pct,false_stop_pct,median_alarm,median_lead,min_lead,step0_above_tau_pct
+A2_goal_only,map_prior,validation,42,31,100.0,11.11111111111111,15.0,101.0,81,0.0
+A2_goal_only,map_prior,test,42,31,100.0,11.11111111111111,15.0,106.0,76,0.0
+A2_goal_only,map_prior,offgrid,42,21,100.0,0.0,15.0,101.0,96,0.0
