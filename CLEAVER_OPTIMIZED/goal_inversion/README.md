@@ -1,4 +1,4 @@
-# Goal inversion (knife only, unchanged dataset)
+# Goal inversion (cleaver dataset)
 
 The deployed CESN inverts only SAFE/PAIN; the goal XY (grasp / potential damage position) comes from
 perception. Here the CESN infers **both** SAFE/PAIN and the goal from the observed prefix. The forward model
@@ -37,3 +37,21 @@ PYTHONPATH=$PWD python -m CLEAVER_OPTIMIZED.goal_inversion.run [--arch ...] [--m
 ```
 Outputs: `outputs/final/goal_inversion/<arch>/<method>/{summary,per_episode,stop,forecast}.csv`,
 `<arch>/forward.csv`, `<arch>/map_prior/lambda_selection_seed*.csv`, `summary_all.csv`.
+
+## Workshop paper results (joint grid inversion, five reservoir seeds 42, 1, 2, 3, 4)
+All use `A1_static` fitted on train and the 5 mm grid; inversion and forecast read every frame of the prefix
+(k = 1), the stop rule every fifth frame (k = 5).
+
+| Script | What | Outputs (`outputs/final/goal_inversion/A1_static/`) |
+|---|---|---|
+| `grid_k.py --k 1 5` | outcome accuracy and goal error vs prefix; stop rule (k = 5) | `grid_k<k>/seed<s>/`, `grid_k<k>/summary_mean.csv`, `grid_k5/stop_mean.csv` |
+| `forecast_baselines.py` | latent forecast NRMSE vs simple references (paper Table III) | `grid_k1/forecast_baselines.csv` (mean, sd), `_seeds.csv` |
+| `paper_inverse.py --dest DIR` | image MSE of generated frames; paper Figs. 5 and 6 | `grid_k1/image_mse.csv`, `DIR/08_*.png`, `DIR/09_*.png` |
+| `forecast_gif.py` | inverse-then-forecast GIFs (Adam inversion) | `gifs/` (not tracked) |
+
+```bash
+python -m CLEAVER_OPTIMIZED.goal_inversion.grid_k --k 1 5
+python -m CLEAVER_OPTIMIZED.goal_inversion.forecast_baselines
+python -m CLEAVER_OPTIMIZED.goal_inversion.paper_inverse --dest <paper_figures>
+```
+The readout-training study (teacher forcing vs. feedback noise vs. closed-loop refit) is in `../forecast_training/`.

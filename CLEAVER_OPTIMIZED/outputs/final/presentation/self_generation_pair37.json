@@ -1,0 +1,16 @@
+{
+  "SAFE": {
+    "trajectory": "trajectory_074",
+    "perception_error_mm": 6.482867240905762,
+    "latent_nrmse_own_task": 0.43257877230644226,
+    "latent_nrmse_other_task": 1.4680564403533936,
+    "contact_step": null
+  },
+  "PAIN": {
+    "trajectory": "trajectory_075",
+    "perception_error_mm": 6.482867240905762,
+    "latent_nrmse_own_task": 0.21077275276184082,
+    "latent_nrmse_other_task": 1.3504992723464966,
+    "contact_step": 142
+  }
+}

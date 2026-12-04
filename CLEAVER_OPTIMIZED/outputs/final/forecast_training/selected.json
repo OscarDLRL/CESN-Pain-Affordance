@@ -1,0 +1,9 @@
+{
+  "tf": {},
+  "tf_noise": {
+    "sigma": 0.8
+  },
+  "closed_loop": {
+    "rounds": 1
+  }
+}

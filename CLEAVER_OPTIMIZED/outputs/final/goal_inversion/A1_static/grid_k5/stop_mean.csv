@@ -1,0 +1,3 @@
+set,seeds,first100_k5,first100_k5_sd,stopped_pct,stopped_pct_sd,false_stop_pct,false_stop_pct_sd,median_alarm,median_alarm_sd,median_lead,median_lead_sd,min_lead,min_lead_sd
+test,5,19.0,2.449489742783178,100.0,0.0,0.0,0.0,12.0,2.449489742783178,111.0,0.0,91.0,0.0
+offgrid,5,18.0,2.449489742783178,100.0,0.0,0.0,0.0,11.5,2.0,105.0,2.0,101.0,0.0

@@ -1,0 +1,18 @@
+{
+  "SAFE": {
+    "trajectory": "trajectory_074",
+    "inferred_task": "SAFE",
+    "goal_error_mm": 35.752715448355524,
+    "nrmse_generated_inferred": 0.5107255578041077,
+    "nrmse_generated_true": 0.4114428460597992,
+    "contact_step": null
+  },
+  "PAIN": {
+    "trajectory": "trajectory_075",
+    "inferred_task": "PAIN",
+    "goal_error_mm": 8.374227501039053,
+    "nrmse_generated_inferred": 0.29537567496299744,
+    "nrmse_generated_true": 0.2644471526145935,
+    "contact_step": 142
+  }
+}
