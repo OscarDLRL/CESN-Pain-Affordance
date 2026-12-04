@@ -1,5 +1,8 @@
 # Goal inversion (cleaver dataset)
 
+> **Test a trajectory yourself:** `python -m CLEAVER_OPTIMIZED.goal_inversion.test_trajectory --list`, then e.g.
+> `--trajectory 74` or `--set offgrid --trajectory 4 --gif`. Full guide in the [repository README](../../README.md#test-it-yourself-pick-a-trajectory-and-run-the-cesn-on-it).
+
 The deployed CESN inverts only SAFE/PAIN; the goal XY (grasp / potential damage position) comes from
 perception. Here the CESN infers **both** SAFE/PAIN and the goal from the observed prefix. The forward model
 has the goal as an explicit context input and is fitted with the true goal. Nothing outside this folder changes.
@@ -47,6 +50,7 @@ All use `A1_static` fitted on train and the 5 mm grid; inversion and forecast re
 | `grid_k.py --k 1 5` | outcome accuracy and goal error vs prefix; stop rule (k = 5) | `grid_k<k>/seed<s>/`, `grid_k<k>/summary_mean.csv`, `grid_k5/stop_mean.csv` |
 | `forecast_baselines.py` | latent forecast NRMSE vs simple references (paper Table III) | `grid_k1/forecast_baselines.csv` (mean, sd), `_seeds.csv` |
 | `paper_inverse.py --dest DIR` | image MSE of generated frames; paper Figs. 5 and 6 | `grid_k1/image_mse.csv`, `DIR/08_*.png`, `DIR/09_*.png` |
+| `test_trajectory.py` | **test any trajectory yourself** (grid inversion, as in the paper) | `my_tests/` (not tracked) |
 | `forecast_gif.py` | inverse-then-forecast GIFs (Adam inversion) | `gifs/` (not tracked) |
 
 ```bash

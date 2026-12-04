@@ -52,6 +52,28 @@ def decode(ae, ref, zstat, zn, info, dev):
     return imgs
 
 
+def write_gif(rows, n, k, prefix_txt, titles, caption, path):
+    """rows: [(real rgb [T+ref, H, W, 3], generated inferred [T], generated true [T])]; the first n steps are
+    observed (camera every k), the rest generated autonomously (red frame)."""
+    from PIL import ImageDraw
+    frames = []
+    for t in range(0, C.T, STRIDE):
+        phase = f"OBSERVING real frames (camera every {k})" if t < n else "GENERATING autonomously"
+        body = np.concatenate([np.concatenate([small(r[0][cfg.REFERENCE_FRAME + t], PX), small(r[1][t], PX),
+                                               small(r[2][t], PX)], 1) for r in rows], 0)
+        canvas = header(body, titles, f"step {t}/{C.T} | {phase} | {prefix_txt}",
+                        (74, 88, 104) if t < n else (200, 40, 40), PX)
+        if t >= n:  # red frame around the generated columns
+            top = canvas.height - body.shape[0]
+            ImageDraw.Draw(canvas).rectangle([PX, top, 3 * PX - 1, canvas.height - 1], outline=(200, 40, 40), width=3)
+        frames.append(canvas)
+    cap = Image.new("RGB", (frames[0].width, 18), "white")
+    ImageDraw.Draw(cap).text((6, 3), caption, fill=(30, 42, 54))
+    frames = [Image.fromarray(np.concatenate([np.asarray(fr), np.asarray(cap)], 0)).convert("P", palette=Image.ADAPTIVE, colors=192)
+              for fr in frames]
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=int(1000 / FPS), loop=0, optimize=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="test", choices=["test", "offgrid", "validation"])
@@ -97,30 +119,11 @@ def main():
                                      contact_step=int(ep["contact"][j]) if int(ep["label"][j]) and "contact" in ep else None)
         print(pair, json.dumps(summary), flush=True)
         inf_txt = " | ".join(f"{k}: inferred {v['inferred_task']}, goal err {v['goal_error_mm']:.0f} mm" for k, v in summary.items())
-        frames = []
-        for t in range(0, C.T, STRIDE):
-            phase = f"OBSERVING real frames (camera every {C.K})" if t < n else "GENERATING autonomously"
-            body = np.concatenate([np.concatenate([small(r[0][cfg.REFERENCE_FRAME + t], PX), small(r[1][t], PX),
-                                                   small(r[2][t], PX)], 1) for r in rows], 0)
-            titles = ("real (top SAFE, bottom PAIN)", "CESN, INFERRED context", "CESN, true context")
-            line = f"step {t}/{C.T} | {phase} | k = {a.percent:g}% ({n} steps)"
-            canvas = header(body, titles, line, (74, 88, 104) if t < n else (200, 40, 40), PX)
-            if t >= n:  # red frame around the generated columns
-                from PIL import ImageDraw
-                dr = ImageDraw.Draw(canvas)
-                top = canvas.height - body.shape[0]
-                dr.rectangle([PX, top, 3 * PX - 1, canvas.height - 1], outline=(200, 40, 40), width=3)
-            frames.append(canvas)
-        # final caption frame content in a separate line at the bottom
-        cap = Image.new("RGB", (frames[0].width, 18), "white")
-        from PIL import ImageDraw
-        ImageDraw.Draw(cap).text((6, 3), inf_txt, fill=(30, 42, 54))
-        frames = [Image.fromarray(np.concatenate([np.asarray(fr), np.asarray(cap)], 0)).convert("P", palette=Image.ADAPTIVE, colors=192)
-                  for fr in frames]
+        titles = ("real (top SAFE, bottom PAIN)", "CESN, INFERRED context", "CESN, true context")
         p = out / f"{a.set}_pair{pair}_k{a.percent:g}.gif"
-        frames[0].save(p, save_all=True, append_images=frames[1:], duration=int(1000 / FPS), loop=0, optimize=True)
-        (out / f"{a.set}_pair{pair}_k{a.percent:g}.json").write_text(json.dumps(summary, indent=2))
+        write_gif(rows, n, C.K, f"k = {a.percent:g}% ({n} steps)", titles, inf_txt, p)
         print("saved", p, flush=True)
+        (out / f"{a.set}_pair{pair}_k{a.percent:g}.json").write_text(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

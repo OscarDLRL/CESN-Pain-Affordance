@@ -119,3 +119,7 @@ __pycache__/
 /CLEAVER_OPTIMIZED/outputs/**/*.pdf
 /CLEAVER_OPTIMIZED/outputs/**/*_smoke/
 
+
+# personal test runs (test_trajectory.py, forecast_gif.py)
+CLEAVER_OPTIMIZED/outputs/final/goal_inversion/my_tests/
+CLEAVER_OPTIMIZED/outputs/final/goal_inversion/gifs/
