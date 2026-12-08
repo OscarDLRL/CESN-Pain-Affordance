@@ -1,0 +1,8 @@
+{
+  "tau": {
+    "vision": 0.3,
+    "joints": 0.2,
+    "vision+joints": 0.1
+  },
+  "rule": "Pain / no-pain as an application of context inversion (exhaustive grid, the reference method; L-BFGS gives the\n    same accuracy). Per prefix length: accuracy and confusion matrix (PAIN = positive). Early-cue check: accuracy\n    with 1-5 observed steps (at n = 1 the score uses only the first prediction, made before any observation is fed\n    back). Stop rule of the vision paper (PAIN score > tau on 2 consecutive camera checks every 5 steps); tau is\n    chosen on validation by: most PAIN episodes stopped before contact, then fewest false stops, then earliest\n    median alarm; 0.1 (vision paper) also reported."
+}

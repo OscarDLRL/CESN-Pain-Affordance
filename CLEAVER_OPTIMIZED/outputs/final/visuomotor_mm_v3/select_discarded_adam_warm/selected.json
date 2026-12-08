@@ -1,0 +1,22 @@
+{
+  "reservoir": 3000,
+  "gain_q": 3.0,
+  "rule": "Reservoir size x joint feedback gain on validation. Rule fixed before running: for each size the gain with\n    the lowest goal error at 30 % (vision + joints observed); then the SMALLEST size whose goal error is within\n    TOL_MM of the best size and whose reproduction joint error is within TOL_DEG of the best (cheapest model that\n    loses nothing).",
+  "best_per_size": {
+    "1500": {
+      "gain_q": 1.0,
+      "vision+joints_goal_mm_67": 20.207235412892228,
+      "joint_deg": 2.9227583408355713
+    },
+    "2000": {
+      "gain_q": 3.0,
+      "vision+joints_goal_mm_67": 16.70732320007136,
+      "joint_deg": 3.3348302841186523
+    },
+    "3000": {
+      "gain_q": 3.0,
+      "vision+joints_goal_mm_67": 13.6155255922063,
+      "joint_deg": 3.031054973602295
+    }
+  }
+}

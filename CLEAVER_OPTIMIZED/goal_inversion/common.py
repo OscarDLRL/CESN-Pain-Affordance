@@ -11,6 +11,7 @@ Architectures (same reservoir weights, seed by seed; only the static rows of W_i
 Data: fit on the train split (6 grid positions), hyper-parameters (only the MAP prior weight) on validation
 (1 position), reported on test (2 held-out grid positions) and off-grid (4 positions). Nothing is chosen on test.
 """
+import os
 import time
 
 import numpy as np
@@ -20,8 +21,11 @@ from CLEAVER_OPTIMIZED import config as cfg
 from CLEAVER_OPTIMIZED.cesn import model as cesn
 from CLEAVER_OPTIMIZED.experiments import genuine_generalisation as G
 
-AE = cfg.OUT / "autoencoder" / cfg.AE_RUN
-OUT = cfg.OUT / "final" / "goal_inversion"
+# CESN_AE_RUN selects another autoencoder (MM branch); its results go to their own folder, so the paper's
+# results (default AE) are never overwritten.
+AE_RUN = os.environ.get("CESN_AE_RUN", cfg.AE_RUN)
+AE = cfg.OUT / "autoencoder" / AE_RUN
+OUT = cfg.OUT / "final" / ("goal_inversion" if AE_RUN == cfg.AE_RUN else f"goal_inversion_{AE_RUN}")
 K = cfg.OBS_EVERY
 T = cfg.SEQ_LEN
 NS = [1, 5, 10, 15, 23, 45, 67, 111, 222]  # prefix lengths (control steps) at which the inversion is evaluated

@@ -120,6 +120,9 @@ def main():
     ap.add_argument("--lr", type=float, default=8e-4)
     ap.add_argument("--stride", type=int, default=2, help="training frame stride (validation uses 1)")
     ap.add_argument("--detail-size", type=int, default=cfg.DETAIL_SIZE)
+    ap.add_argument("--image-size", type=int, default=cfg.IMAGE_SIZE, help="input resolution, multiple of 32")
+    ap.add_argument("--slim", type=int, default=0, help="bottleneck channels around the linear layers; 0 = original")
+    ap.add_argument("--seed", type=int, default=cfg.SEED)
     ap.add_argument("--state-weight", type=float, default=0.0, help="training-only TCP/gripper head; 0 disables")
     ap.add_argument("--smooth-weight", type=float, default=0.0, help="latent acceleration penalty; 0 disables")
     ap.add_argument("--resume", action="store_true")
@@ -135,7 +138,7 @@ def main():
     if not a.resume and (latest.exists() or best.exists()):
         raise RuntimeError(f"{out} already has checkpoints: use --resume or a new --run")
 
-    seed_everything(cfg.SEED)
+    seed_everything(a.seed)
     data.check_reference_is_settled()
     keys = data.split_keys()
     if a.smoke:
@@ -145,8 +148,9 @@ def main():
     torch.backends.cudnn.benchmark = True
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
-    rgb_train = data.to_gpu_cache(data.load_rgb(keys["train"]))
-    rgb_val = data.to_gpu_cache(data.load_rgb(keys["validation"]))
+    rgb_train = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["train"])), a.image_size)
+    rgb_val = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["validation"])), a.image_size)
+    torch.cuda.empty_cache()
     train_frames = data.frame_indices(a.stride)
     val_frames = data.frame_indices(1 if not a.smoke else 50)
     if a.smooth_weight:  # need t-1 and t+1 inside the sequence
@@ -167,15 +171,16 @@ def main():
                     static_latent_dim=cfg.STATIC_LATENT_DIM, dynamic_latent_dim=cfg.DYNAMIC_LATENT_DIM)
     signature = {k: v for k, v in settings.items() if k != "args"} | {
         k: getattr(a, k) for k in ("static_epochs", "batch_size", "static_batch", "lr", "stride", "detail_size",
-                                   "state_weight", "smooth_weight")}
+                                   "state_weight", "smooth_weight", "image_size", "slim", "seed")}
     write_json(out / "settings.json", settings)
 
-    model = V6DualEncoder(cfg.STATIC_LATENT_DIM, cfg.DYNAMIC_LATENT_DIM, a.detail_size, state_dim).cuda().to(memory_format=torch.channels_last)
+    model = V6DualEncoder(cfg.STATIC_LATENT_DIM, cfg.DYNAMIC_LATENT_DIM, a.detail_size, state_dim, a.image_size,
+                          a.slim).cuda().to(memory_format=torch.channels_last)
     n_params = sum(p.numel() for p in model.parameters())
     print("Parameters:", n_params, "| pairs", {k: len(v) // 2 for k, v in keys.items()}, flush=True)
 
     scaler = torch.amp.GradScaler("cuda")
-    rng = np.random.default_rng(cfg.SEED)
+    rng = np.random.default_rng(a.seed)
     static_done = joint_done = stale = 0
     best_loss = float("inf")
     history = []
@@ -244,6 +249,7 @@ def main():
             atomic_save(dict(model_state_dict=model.state_dict(), architecture="v6_dual_encoder",
                              static_latent_dim=cfg.STATIC_LATENT_DIM, dynamic_latent_dim=cfg.DYNAMIC_LATENT_DIM,
                              detail_size=a.detail_size, state_dim=state_dim, state_stats=state_stats,
+                             image_size=a.image_size, slim=a.slim, seed=a.seed,
                              reference_frame=cfg.REFERENCE_FRAME, epoch=epoch,
                              split=cfg.SPLIT), best)
         else:

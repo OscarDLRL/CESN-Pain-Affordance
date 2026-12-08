@@ -35,12 +35,12 @@ def export(model, src_path, dst_path, batch=64, reference=None):
         for i, key in enumerate(keys):
             g = src[key]
             rgb = g["rgb"]
-            ref = data.to_tensor(rgb[ref_t:ref_t + 1], "cuda")
+            ref = data.to_tensor(rgb[ref_t:ref_t + 1], "cuda", model.image_size)
             with torch.autocast("cuda", dtype=torch.float16):
                 z_static = model.encode_static(ref)
             chunks = []
             for t in range(start, len(rgb), batch):
-                y = data.to_tensor(rgb[t:t + batch], "cuda")
+                y = data.to_tensor(rgb[t:t + batch], "cuda", model.image_size)
                 with torch.autocast("cuda", dtype=torch.float16):
                     chunks.append(model.encode_dynamic(y - ref).float().cpu().numpy())
             z_dynamic = np.concatenate(chunks)

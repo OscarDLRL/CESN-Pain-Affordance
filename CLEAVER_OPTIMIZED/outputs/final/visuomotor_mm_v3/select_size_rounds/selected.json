@@ -1,0 +1,35 @@
+{
+  "n": 3000,
+  "rounds": 1,
+  "gain_q": 3.0,
+  "ridge": 30.0,
+  "training": "modality_dropout",
+  "how": "within all four tolerances, cheapest",
+  "scores": {
+    "goal_mm_mean3": 11.203314672823229,
+    "forecast_joint_deg": 1.821964955329895,
+    "forecast_image_mse_e3": 4.823825790339873,
+    "xmodal_stream_joint_deg": 2.28093900680542
+  },
+  "best": {
+    "goal_mm_mean3": 9.923852270915411,
+    "forecast_joint_deg": 1.821964955329895,
+    "forecast_image_mse_e3": 4.6530408267345695,
+    "xmodal_stream_joint_deg": 2.195522904396057
+  },
+  "tolerances": {
+    "goal_mm_mean3": 2.0,
+    "forecast_joint_deg": 0.2,
+    "forecast_image_mse_e3": 0.23265204133672848,
+    "xmodal_stream_joint_deg": 0.2
+  },
+  "candidates": 1,
+  "seeds": [
+    42,
+    1,
+    2,
+    3,
+    4
+  ],
+  "rule": "Reservoir size x refit rounds with the regime chosen by `select_regimes` (modality dropout, ridge, joint gain\n    fixed), validation only, mean over the given seeds. Re-done because the size had been chosen by `select` under\n    teacher forcing, before the regime changed; the rounds address the cross-modal finding that observing the image\n    for the whole episode (stream) gives worse joints than observing 30 % (decided by the user, 2026-12-07).\n    Scores (fixed before running): (1) goal error at 30 % averaged over the three observation modes, tolerance\n    TOL_MM; (2) forecast joint error (vision + joints observed for 30 %, context inferred, rest generated), TOL_DEG;\n    (3) forecast image MSE, within TOL_IMG_REL of the best (relative); (4) cross-modal stream joint error (image\n    observed for the whole episode, context inferred from the image at 30 %), TOL_DEG. Candidates: within all four;\n    the cheapest (smallest reservoir, then fewest rounds). If none: lowest sum of scores relative to their best.\n    Restartable per configuration (select_size_rounds/n<N>_r<R>.csv)."
+}

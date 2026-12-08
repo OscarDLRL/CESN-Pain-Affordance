@@ -1,0 +1,13 @@
+{
+  "n": 3000,
+  "gain_q": 1.0,
+  "ridge": 3.0,
+  "training": "tf",
+  "how": "within both tolerances, cheapest",
+  "goal_mm_mean3": 12.878365886972253,
+  "joint_deg": 1.8462086915969849,
+  "best_goal_mm_mean3": 11.375800704068604,
+  "best_joint_deg": 1.6841148138046265,
+  "candidates": 1,
+  "rule": "Reservoir size x ridge x training regime x joint gain, on validation only.\n\n    Score per configuration: goal error at 30 % averaged over the three observation modes (vision, joints, both;\n    L-BFGS, 10 iterations) and the joint error of autonomous reproduction (true context). Candidates: within TOL_MM\n    of the best goal score AND within TOL_DEG of the best reproduction; among them the cheapest (smallest reservoir,\n    then teacher forcing before closed loop), ties broken by the goal score. If no configuration meets both\n    tolerances, the one with the lowest sum of the two scores relative to their best values is taken.\n    History: a first selection (goal error with both modalities only, online Adam) was discarded because that\n    optimiser did not converge and the criterion ignored single-modality inversion (decided 2026-12-07)."
+}

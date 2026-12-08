@@ -1,0 +1,13 @@
+{
+  "ae_run": "mm_v3",
+  "image_size": 192,
+  "ae_parameters": 4126649,
+  "ae_epochs": 15,
+  "ae_best_epoch": 10,
+  "ae_train_seconds": 117.84374560099968,
+  "encode_static_ms": 0.4380398502689786,
+  "encode_dynamic_ms_per_frame_online": 0.4464689001906663,
+  "decode_ms_per_frame_online": 0.8479749994876329,
+  "encode_dynamic_ms_per_frame_batch": 0.036711866666771564,
+  "gpu": "NVIDIA GeForce RTX 3090"
+}
