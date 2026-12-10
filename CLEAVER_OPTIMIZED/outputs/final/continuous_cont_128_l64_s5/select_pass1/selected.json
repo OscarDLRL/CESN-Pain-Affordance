@@ -1,0 +1,195 @@
+{
+  "selected": {
+    "n": 1000,
+    "leak": 0.06,
+    "ridge": 100.0
+  },
+  "criterion": "validation mean of autonomous and N_OP-forecast MSE, true context, seeds 42/1/2",
+  "fixed": {
+    "training": "md_closed_loop",
+    "rounds": 1,
+    "gain_q": 3.0
+  },
+  "summary": [
+    {
+      "n": 1000,
+      "leak": 0.06,
+      "ridge": 1.0,
+      "autonomous_mse": 0.3678960104783376,
+      "forecast_mse": 0.4307947059472402,
+      "score": 0.3993453582127889,
+      "fit_seconds": 1.431689518338923,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.06,
+      "ridge": 10.0,
+      "autonomous_mse": 0.2505630999803543,
+      "forecast_mse": 0.29334476590156555,
+      "score": 0.27195393294095993,
+      "fit_seconds": 1.3896023790099814,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.06,
+      "ridge": 100.0,
+      "autonomous_mse": 0.18954652547836304,
+      "forecast_mse": 0.21219196915626526,
+      "score": 0.20086924731731415,
+      "fit_seconds": 1.3901469489986387,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.12,
+      "ridge": 1.0,
+      "autonomous_mse": 0.4251409669717153,
+      "forecast_mse": 0.4263664980729421,
+      "score": 0.4257537325223287,
+      "fit_seconds": 1.3890010736649856,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.12,
+      "ridge": 10.0,
+      "autonomous_mse": 0.2546074837446213,
+      "forecast_mse": 0.29311641057332355,
+      "score": 0.27386194715897244,
+      "fit_seconds": 1.3899601610028185,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.12,
+      "ridge": 100.0,
+      "autonomous_mse": 0.20324515302975973,
+      "forecast_mse": 0.23283078769842783,
+      "score": 0.21803797036409378,
+      "fit_seconds": 1.3882498306726727,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.25,
+      "ridge": 1.0,
+      "autonomous_mse": 0.4025513430436452,
+      "forecast_mse": 0.43660731116930646,
+      "score": 0.41957932710647583,
+      "fit_seconds": 1.3895108556704752,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.25,
+      "ridge": 10.0,
+      "autonomous_mse": 0.29759082198143005,
+      "forecast_mse": 0.32328686118125916,
+      "score": 0.3104388415813446,
+      "fit_seconds": 1.3879119650033924,
+      "count": 3
+    },
+    {
+      "n": 1000,
+      "leak": 0.25,
+      "ridge": 100.0,
+      "autonomous_mse": 0.2872162163257599,
+      "forecast_mse": 0.3226263225078583,
+      "score": 0.3049212694168091,
+      "fit_seconds": 1.3861278389910392,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.06,
+      "ridge": 1.0,
+      "autonomous_mse": 0.29408615827560425,
+      "forecast_mse": 0.3460628092288971,
+      "score": 0.32007448375225067,
+      "fit_seconds": 8.189287148338432,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.06,
+      "ridge": 10.0,
+      "autonomous_mse": 0.22131583094596863,
+      "forecast_mse": 0.26218601564566296,
+      "score": 0.2417509232958158,
+      "fit_seconds": 8.195779270657416,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.06,
+      "ridge": 100.0,
+      "autonomous_mse": 0.19338545203208923,
+      "forecast_mse": 0.22534577051798502,
+      "score": 0.20936561127503714,
+      "fit_seconds": 8.208926768333185,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.12,
+      "ridge": 1.0,
+      "autonomous_mse": 0.30241570870081586,
+      "forecast_mse": 0.356710284948349,
+      "score": 0.3295629968245824,
+      "fit_seconds": 8.195641514001181,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.12,
+      "ridge": 10.0,
+      "autonomous_mse": 0.21065212289492288,
+      "forecast_mse": 0.25070637464523315,
+      "score": 0.23067924877007803,
+      "fit_seconds": 8.199325084337033,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.12,
+      "ridge": 100.0,
+      "autonomous_mse": 0.20198034743467966,
+      "forecast_mse": 0.23110929628213248,
+      "score": 0.21654482185840607,
+      "fit_seconds": 8.187255795996558,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.25,
+      "ridge": 1.0,
+      "autonomous_mse": 0.28882498542467755,
+      "forecast_mse": 0.3211233913898468,
+      "score": 0.30497418840726215,
+      "fit_seconds": 8.186581124658309,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.25,
+      "ridge": 10.0,
+      "autonomous_mse": 0.2440161257982254,
+      "forecast_mse": 0.2844220797220866,
+      "score": 0.264219102760156,
+      "fit_seconds": 8.188442151993513,
+      "count": 3
+    },
+    {
+      "n": 3000,
+      "leak": 0.25,
+      "ridge": 100.0,
+      "autonomous_mse": 0.25368746121724445,
+      "forecast_mse": 0.2932386100292206,
+      "score": 0.27346303562323254,
+      "fit_seconds": 8.19184779167214,
+      "count": 3
+    }
+  ]
+}

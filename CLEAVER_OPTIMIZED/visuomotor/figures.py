@@ -20,6 +20,8 @@ import numpy as np
 import torch
 
 from CLEAVER_OPTIMIZED import config as cfg
+from CLEAVER_OPTIMIZED.visuomotor import data as V
+from CLEAVER_OPTIMIZED.visuomotor import experiments as E
 from CLEAVER_OPTIMIZED.visuomotor.experiments import OUT
 
 # categorical slots in fixed order (reference palette, slots 1-6), one per entity
@@ -54,7 +56,7 @@ def stats(rows, key, **match):
 
 
 def pct(n):
-    return 100 * n / cfg.SEQ_LEN
+    return 100 * n / V.T
 
 
 def line(ax, st, color, label, dashed=False, bars=False, dx=0.0, markers=True):
@@ -104,7 +106,7 @@ def forecast_vs_observed():
             if i == len(metrics) - 1:
                 ax.set_xlabel("episode observed (%)")
     for ax in axes.flat:
-        ax.set_xticks([round(pct(n)) for n in (23, 45, 67, 111)])
+        ax.set_xticks([pct(n) for n in E.FORECAST_NS], ["10", "20", "30", "50"])
     h, l = axes[0, 0].get_legend_handles_labels()
     fig.tight_layout(h_pad=0.6, w_pad=0.8)
     fig.legend(h[::-1], l[::-1], loc="upper center", ncol=2, bbox_to_anchor=(0.5, 0.0), columnspacing=1.0,
@@ -113,40 +115,43 @@ def forecast_vs_observed():
 
 
 def inversion():
-    """(a) goal error of L-BFGS vs share observed, test and off-grid (5 seeds), grid as grey reference markers;
-    (b) time per episode at equal goal error (validation, 30 % observed, optimizers sweep): grid, Adam 20 it.,
-    L-BFGS 10 it., goal error written on each bar."""
+    """(a) goal error of the main inversion (inverse map + joint L-BFGS) vs share observed, test and off-grid
+    (5 seeds), exhaustive grid as grey reference markers; (b) time per episode at 20 % observed (validation, mean
+    over seeds): grid, 18-run L-BFGS (2 labels x 3 x 3 starts), joint L-BFGS from the centre, inverse map + joint
+    L-BFGS; goal error written on each bar."""
     rows = read(OUT / "inversion" / "rows.csv")
     opt = read(OUT / "optimizers" / "rows.csv")
-    fig, axes = plt.subplots(1, 2, figsize=(3.5, 1.75), gridspec_kw=dict(width_ratios=[1.35, 1]))
+    it = str(E.main_iters())
+    fig, axes = plt.subplots(1, 2, figsize=(3.5, 1.85), gridspec_kw=dict(width_ratios=[1.25, 1]))
     ax = axes[0]
-    for s, color, dx in (("test", "#257de0", -0.5), ("offgrid", "#0b3d7a", 0.5)):
-        line(ax, stats(rows, "goal_err_mm", set=s, observed="vision+joints", method="lbfgs"), color,
-             f"L-BFGS, {'test' if s == 'test' else 'off-grid'}", bars=True, dx=dx)
-        g = stats(rows, "goal_err_mm", set=s, observed="vision+joints", method="grid")
+    for st_, color, dx in (("test", "#257de0", -0.5), ("offgrid", "#0b3d7a", 0.5)):
+        line(ax, stats(rows, "goal_err_mm", set=st_, observed="vision+joints", method=E.MAIN_INV), color,
+             "test" if st_ == "test" else "off-grid", bars=True, dx=dx)
+        g = stats(rows, "goal_err_mm", set=st_, observed="vision+joints", method="grid")
         ax.scatter([pct(n) + dx for n in g], [v[0] for v in g.values()], marker="x", s=10, lw=0.7, color="#7a7a7a",
-                   zorder=4, label="grid (reference)" if s == "test" else None)
+                   zorder=4, label="grid (reference)" if st_ == "test" else None)
     ax.set_xlabel("episode observed (%)")
     ax.set_ylabel("goal error (mm)")
-    ax.set_xticks([5, 10, 20, 30, 50], ["5", "10", "20", "30", "50"])
+    ax.set_xticks([pct(n) for n in E.NS], ["5", "10", "20", "30", "50"])
     ax.set_ylim(bottom=0)
     ax.set_title("(a) goal error", color=TEXT)
-    h, l = ax.get_legend_handles_labels()
-    order = [l.index(x) for x in ("L-BFGS, test", "L-BFGS, off-grid", "grid (reference)")]
-    ax.legend([h[i] for i in order], [l[i] for i in order], loc="upper right", handlelength=1.5)
+    ax.legend(loc="upper right", handlelength=1.5)
     ax = axes[1]
-    sel = {(r["method"], r["iters"]): r for r in opt
-           if r["gain_q"] == "3.0" and r["observed"] == "vision+joints" and r["n"] == "45"}
-    bars = (("grid", "0", "grid", "#999999"), ("adam", "20", "Adam\n20 it.", "#00b894"),
-            ("lbfgs", "10", "L-BFGS\n10 it.", "#257de0"))
-    for k, (m, it, name, color) in enumerate(bars):
-        r = sel[(m, it)]
-        sec, err = float(r["seconds_per_episode"]), float(r["goal_err_mm"])
-        ax.bar(k, sec, color=color, width=0.6)
-        ax.text(k, sec, f"{err:.1f} mm", ha="center", va="bottom", fontsize=5.5, color=TEXT)
-    ax.set_xticks(range(len(bars)), [b[2] for b in bars])
-    ax.set_ylabel("seconds per episode")
-    ax.set_ylim(0, 0.1)
+    pick = collections.defaultdict(list)
+    for r in opt:
+        if r["observed"] == "vision+joints" and int(float(r["n"])) == E.N_OP:
+            pick[(r["method"], str(int(float(r["iters"]))))].append(r)
+    bars = (("grid", "0", "grid", "#999999"), ("lbfgs", "10", "18 starts\n(2x3x3)", "#84b9f3"),
+            ("joint_center", "10", "1 start\n(centre)", "#00b894"), (E.MAIN_INV, it, "inverse\nmap + 1", "#257de0"))
+    for k, (m, it_, name, color) in enumerate(bars):
+        rr = pick[(m, it_)]
+        sec = 1e3 * np.mean([float(r["seconds_per_episode"]) for r in rr])
+        err = np.mean([float(r["goal_err_mm"]) for r in rr])
+        ax.bar(k, sec, color=color, width=0.62)
+        ax.text(k, sec, f"{err:.1f}\nmm", ha="center", va="bottom", fontsize=5, color=TEXT, linespacing=0.9)
+    ax.set_xticks(range(len(bars)), [b[2] for b in bars], fontsize=5)
+    ax.set_ylabel("ms per episode")
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.25)
     ax.grid(axis="x", visible=False)
     ax.set_title("(b) cost at 20 % (val.)", color=TEXT)
     fig.tight_layout(w_pad=0.8)
@@ -176,8 +181,7 @@ def crossmodal():
     save(fig, "crossmodal")
 
 
-@torch.no_grad()
-def forecast_example(n=67):
+def forecast_example(n=None):
     from CLEAVER_OPTIMIZED import data as D
     from CLEAVER_OPTIMIZED.autoencoder.compare import decode_seq
     from CLEAVER_OPTIMIZED.autoencoder.model import load_checkpoint
@@ -186,13 +190,14 @@ def forecast_example(n=67):
     from CLEAVER_OPTIMIZED.visuomotor import experiments as E
     from CLEAVER_OPTIMIZED.visuomotor import inversion as I
     import h5py
+    n = n or E.N_OP
     dev = torch.device("cuda")
     sets, info, space = V.load(dev)
     m = E.build(cfg.SEED, dev, sets)
-    ep, T = sets["test"], cfg.SEQ_LEN
-    with torch.enable_grad():
-        lab, goal_m = I.lbfgs(m, ep, space, (n,), ("z", "q"), iters=E.INV_ITERS)["est"][n]
-    pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
+    ep, T = sets["test"], V.T
+    lab, goal_m = E.invert(m, ep, space, (n,), ("z", "q"))["est"][n]
+    with torch.no_grad():
+        pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
     mean = E.outcome_mean(sets["train"], lab)
     qp, qm = V.q_physical(pred[..., E.NZ:], info).cpu().numpy(), V.q_physical(mean[..., E.NZ:], info).cpu().numpy()
     qt = ep["q"]
@@ -203,16 +208,17 @@ def forecast_example(n=67):
         picks.append(idx[np.argsort(err[idx])[len(idx) // 2]])  # median episode of this outcome
     ae, _ = load_checkpoint(C.AE / "autoencoder.pt", "cuda")
     zm = torch.as_tensor(info["dynamic_mean"], device=dev, dtype=torch.float32)
-    times = tuple(sorted({n - 1} | {t for t in (n + 25, 100, 140, 180) if t > n + 10} | {T - 1}))[:6]
+    times = example_times(n, T)
     fig = plt.figure(figsize=(7.5, 6.4))
     gs = fig.add_gridspec(4, len(times) + 2, height_ratios=[1, 1, 1, 1], hspace=0.45, wspace=0.08)
     outcome = ("safe", "pain")
     with h5py.File(V.SOURCES["test"], "r") as f:
         for row, j in enumerate(picks):
-            rgb = f[ep["keys"][j]]["rgb"][cfg.REFERENCE_FRAME:]
+            rgb = V.raw_frames(f[ep["keys"][j]]["rgb"][()])
             ref = D.to_tensor(rgb[:1], "cuda")
             zst = torch.as_tensor(ep["static"][j], device=dev)[None]
-            dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
+            with torch.no_grad():
+                dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
             for c, t in enumerate(times):
                 for r_, img, name in ((2 * row, rgb[t], "real"), (2 * row + 1, dec[t].transpose(1, 2, 0), "CESN")):
                     ax = fig.add_subplot(gs[r_, c])
@@ -248,7 +254,6 @@ def forecast_example(n=67):
     save(fig, f"forecast_example_{round(100 * n / T)}pct")
 
 
-@torch.no_grad()
 def _example_data(n):
     """Shared by forecast_frames / forecast_joints: the forecast_example episodes (median joint error per outcome,
     not chosen by hand), their predictions, outcome means and decoded frames."""
@@ -260,13 +265,14 @@ def _example_data(n):
     from CLEAVER_OPTIMIZED.visuomotor import experiments as E
     from CLEAVER_OPTIMIZED.visuomotor import inversion as I
     import h5py
+    n = n or E.N_OP
     dev = torch.device("cuda")
     sets, info, space = V.load(dev)
     m = E.build(cfg.SEED, dev, sets)
-    ep, T = sets["test"], cfg.SEQ_LEN
-    with torch.enable_grad():
-        lab, goal_m = I.lbfgs(m, ep, space, (n,), ("z", "q"), iters=E.INV_ITERS)["est"][n]
-    pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
+    ep, T = sets["test"], V.T
+    lab, goal_m = E.invert(m, ep, space, (n,), ("z", "q"))["est"][n]
+    with torch.no_grad():
+        pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
     mean = E.outcome_mean(sets["train"], lab)
     qp, qm = V.q_physical(pred[..., E.NZ:], info).cpu().numpy(), V.q_physical(mean[..., E.NZ:], info).cpu().numpy()
     err = np.rad2deg(np.abs(qp[:, n:, :7] - ep["q"][:, n:, :7])).mean((1, 2))
@@ -279,10 +285,11 @@ def _example_data(n):
     real, gen = [], []
     with h5py.File(V.SOURCES["test"], "r") as f:
         for j in picks:
-            rgb = f[ep["keys"][j]]["rgb"][cfg.REFERENCE_FRAME:]
+            rgb = V.raw_frames(f[ep["keys"][j]]["rgb"][()])
             ref = D.to_tensor(rgb[:1], "cuda")
             zst = torch.as_tensor(ep["static"][j], device=dev)[None]
-            dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
+            with torch.no_grad():
+                dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
             real.append(rgb)
             gen.append(np.clip(dec.transpose(0, 2, 3, 1), 0, 1))
     goal_err = 1000 * np.linalg.norm(goal_m[picks] - ep["xy"][picks], axis=1)
@@ -292,11 +299,19 @@ def _example_data(n):
 OUTCOME_COL = ("#257de0", "#f47230")  # SAFE, PAIN
 
 
-def forecast_frames(n=45):
+def example_times(n, T):
+    """Frames shown: last observed step, then generated steps spread to the end (full-rate steps / stride)."""
+    k = V.STRIDE
+    gen = {t for t in (n + 25 // k, 100 // k, 140 // k, 180 // k) if t > n + 10 // k}
+    return tuple(sorted({n - 1} | gen | {T - 1}))[:6]
+
+
+def forecast_frames(n=None):
     """Real vs generated frames of the example episodes (SAFE and PAIN), compact grid; no joint curves."""
+    n = n or E.N_OP
     d = _example_data(n)
     T = d["T"]
-    times = tuple(sorted({n - 1} | {t for t in (n + 25, 100, 140, 180) if t > n + 10} | {T - 1}))[:6]
+    times = example_times(n, T)
     rows = [(r, kind) for r in range(2) for kind in ("real", "CESN")]
     fig, axes = plt.subplots(4, len(times), figsize=(7.2, 4.9), gridspec_kw=dict(hspace=0.06, wspace=0.03))
     for i, (r, kind) in enumerate(rows):
@@ -317,10 +332,11 @@ def forecast_frames(n=45):
     save(fig, f"forecast_frames_{round(100 * n / T)}pct")
 
 
-def forecast_joints(n=45):
+def forecast_joints(n=None):
     """3x3 grid, one panel per joint (7 arm joints in deg, 2 finger joints in mm): real, CESN forecast and outcome
     mean for the SAFE and the PAIN example episode."""
     from matplotlib.lines import Line2D
+    n = n or E.N_OP
     d = _example_data(n)
     T = d["T"]
     tt = np.arange(T)
@@ -347,8 +363,7 @@ def forecast_joints(n=45):
     save(fig, f"forecast_joints_{round(100 * n / T)}pct")
 
 
-@torch.no_grad()
-def forecast_gif(n=67, fps=10, stride=2):
+def forecast_gif(n=None, fps=5, stride=1):
     """GIF of the forecast_example episodes (same selection rule): real | CESN for each outcome, every step. The
     first 30 % is observed (red frame border, 'observed'); then the CESN generates on its own ('CESN forecast')."""
     from PIL import Image, ImageDraw
@@ -360,13 +375,14 @@ def forecast_gif(n=67, fps=10, stride=2):
     from CLEAVER_OPTIMIZED.visuomotor import experiments as E
     from CLEAVER_OPTIMIZED.visuomotor import inversion as I
     import h5py
+    n = n or E.N_OP
     dev = torch.device("cuda")
     sets, info, space = V.load(dev)
     m = E.build(cfg.SEED, dev, sets)
-    ep, T = sets["test"], cfg.SEQ_LEN
-    with torch.enable_grad():
-        lab, goal_m = I.lbfgs(m, ep, space, (n,), ("z", "q"), iters=E.INV_ITERS)["est"][n]
-    pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
+    ep, T = sets["test"], V.T
+    lab, goal_m = E.invert(m, ep, space, (n,), ("z", "q"))["est"][n]
+    with torch.no_grad():
+        pred = m.run(E.ctx(m, ep, lab, space.to_n(goal_m).float()), T, E._obs_dict(ep, ("z", "q")), n=n)
     qp = V.q_physical(pred[..., E.NZ:], info).cpu().numpy()
     err = np.rad2deg(np.abs(qp[:, n:, :7] - ep["q"][:, n:, :7])).mean((1, 2))
     picks = []
@@ -379,10 +395,11 @@ def forecast_gif(n=67, fps=10, stride=2):
     real_all, gen_all, names = [], [], []
     with h5py.File(V.SOURCES["test"], "r") as f:
         for j in picks:
-            rgb = f[ep["keys"][j]]["rgb"][cfg.REFERENCE_FRAME:]
+            rgb = V.raw_frames(f[ep["keys"][j]]["rgb"][()])
             ref = D.to_tensor(rgb[:1], "cuda")
             zst = torch.as_tensor(ep["static"][j], device=dev)[None]
-            dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
+            with torch.no_grad():
+                dec = decode_seq(ae, ref, zst, pred[j, :, :E.NZ] * float(info["dynamic_scale"]) + zm).cpu().numpy()
             gen = (np.clip(dec.transpose(0, 2, 3, 1), 0, 1) * 255).astype(np.uint8)
             gen[:n] = rgb[:n]  # observed part: the CESN is fed the real frames
             real_all.append(rgb)
@@ -425,7 +442,7 @@ def save(fig, name):
 
 if __name__ == "__main__":
     import sys
-    which = sys.argv[1:] or ["forecast_vs_observed", "inversion", "crossmodal", "forecast_example"]
+    which = sys.argv[1:] or ["forecast_vs_observed", "inversion", "forecast_frames", "forecast_joints"]
     for w in which:  # e.g. forecast_gif:23  -> observe 23 steps
         name, _, arg = w.partition(":")
         globals()[name](*([int(arg)] if arg else []))

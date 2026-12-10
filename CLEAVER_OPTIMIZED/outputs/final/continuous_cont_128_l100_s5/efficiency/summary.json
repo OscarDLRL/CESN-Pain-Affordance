@@ -1,0 +1,83 @@
+{
+  "hp": {
+    "n": 3000,
+    "leak": 0.03,
+    "ridge": 100.0
+  },
+  "iters": 10,
+  "threads": 8,
+  "summary": [
+    {
+      "model": "cesn_dense",
+      "device": "cuda",
+      "online_inversion_ms": 100.88078283297364,
+      "train_seconds": 8.105804441322107,
+      "parameters": 327545.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    },
+    {
+      "model": "cesn_sparse",
+      "device": "cuda",
+      "online_inversion_ms": 76.06128549862963,
+      "train_seconds": 8.105804441322107,
+      "parameters": 327545.0,
+      "max_diff_vs_dense": 0.00016364951928456625,
+      "count": 3
+    },
+    {
+      "model": "cesn_dense",
+      "device": "cpu",
+      "online_inversion_ms": 212.9122591674483,
+      "train_seconds": 8.105804441322107,
+      "parameters": 327545.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    },
+    {
+      "model": "cesn_sparse",
+      "device": "cpu",
+      "online_inversion_ms": 65.39238400485677,
+      "train_seconds": 8.105804441322107,
+      "parameters": 327545.0,
+      "max_diff_vs_dense": 0.00011617504060268402,
+      "count": 3
+    },
+    {
+      "model": "gru",
+      "device": "cuda",
+      "online_inversion_ms": 62.901422667588726,
+      "train_seconds": 27.496795619663317,
+      "parameters": 389741.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    },
+    {
+      "model": "gru",
+      "device": "cpu",
+      "online_inversion_ms": 34.660448999299355,
+      "train_seconds": 27.496795619663317,
+      "parameters": 389741.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    },
+    {
+      "model": "lstm",
+      "device": "cuda",
+      "online_inversion_ms": 61.97862349896847,
+      "train_seconds": 39.20000650399985,
+      "parameters": 510317.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    },
+    {
+      "model": "lstm",
+      "device": "cpu",
+      "online_inversion_ms": 34.239059168612584,
+      "train_seconds": 39.20000650399985,
+      "parameters": 510317.0,
+      "max_diff_vs_dense": null,
+      "count": 3
+    }
+  ]
+}

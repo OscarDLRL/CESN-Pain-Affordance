@@ -123,3 +123,9 @@ __pycache__/
 # personal test runs (test_trajectory.py, forecast_gif.py)
 CLEAVER_OPTIMIZED/outputs/final/goal_inversion/my_tests/
 CLEAVER_OPTIMIZED/outputs/final/goal_inversion/gifs/
+
+# continuous-action runs: large per-episode tables and superseded runs stay out of git (transfer archive)
+/CLEAVER_OPTIMIZED/outputs/final/continuous_*/**/episodes.csv
+/CLEAVER_OPTIMIZED/outputs/final/continuous_*/logs/
+/CLEAVER_OPTIMIZED/outputs/final/continuous_cont_128_l100_s5_n3000only/
+/CLEAVER_OPTIMIZED/outputs/final/old_coupled_lbfgs/

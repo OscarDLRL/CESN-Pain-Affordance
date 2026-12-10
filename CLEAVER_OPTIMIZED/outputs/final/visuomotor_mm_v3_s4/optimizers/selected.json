@@ -1,0 +1,14 @@
+{
+  "iters": 5,
+  "goal_err_mm": 10.40119591129451,
+  "acc": 100.0,
+  "best_goal_err_mm": 10.40119591129451,
+  "seeds": [
+    42,
+    1,
+    2,
+    3,
+    4
+  ],
+  "rule": "Search methods on the selected CESN (validation, mean over seeds): exhaustive grid (reference), L-BFGS / Adam\n    with 2 labels x 3 x 3 starts (18 runs per episode), joint continuous (alpha, goal) L-BFGS from one start at the\n    centre, the inverse map alone, and inverse map + joint L-BFGS (the main method). Cost: wall time per episode and\n    loss evaluations. Selects the iteration budget of the main method (rule fixed before running): the fewest\n    iterations whose goal error at N_OP with vision + joints is within OPT_TOL_MM of the best inverse_joint budget\n    and whose accuracy is the best."
+}

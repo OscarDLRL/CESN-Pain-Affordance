@@ -10,13 +10,33 @@ import torch
 from CLEAVER_OPTIMIZED import config as cfg
 
 
+PREFIX = "traj_" if cfg.CONTINUOUS else "trajectory_"
+
+
 def trajectory_keys(path=cfg.RGB):
     with h5py.File(path, "r") as f:
-        return sorted(k for k in f if k.startswith("trajectory_"))
+        return sorted(k for k in f if k.startswith(PREFIX))
+
+
+def continuous_split_keys(path=cfg.RGB):
+    """Continuous-action dataset: split by cleaver position (attribute "split"). The autoencoder trains on the
+    training positions with the lattice actions only; new action values and other positions stay unseen."""
+    out = {"train": [], "validation": [], "test": [], "offgrid": []}
+    with h5py.File(path, "r") as f:
+        for key in sorted(k for k in f if k.startswith(PREFIX)):
+            g = f[key]
+            assert len(g["rgb"]) == cfg.NUM_FRAMES, key
+            sp = str(g.attrs["split"])
+            if sp == "train" and str(g.attrs["action_set"]) != "lattice":
+                continue
+            out[sp].append(key)
+    return {k: out[k] for k in ("train", "validation", "test")}
 
 
 def split_keys(path=cfg.RGB):
     """{'train'|'validation'|'test': [trajectory keys]} with integrity checks."""
+    if cfg.CONTINUOUS:
+        return continuous_split_keys(path)
     groups = {"train": set(cfg.TRAIN), "validation": set(cfg.VALIDATION), "test": set(cfg.TEST)}
     names = list(groups)
     for i, a in enumerate(names):
@@ -42,7 +62,7 @@ def check_reference_is_settled(path=cfg.RGB, tol=1e-5):
     """The cleaver must not move between REFERENCE_FRAME and the next frame."""
     r = cfg.REFERENCE_FRAME
     with h5py.File(path, "r") as f:
-        for key in (k for k in f if k.startswith("trajectory_")):
+        for key in (k for k in f if k.startswith(PREFIX)):
             xyz = f[key]["object_xyz"]
             drift = float(np.abs(xyz[r + 1] - xyz[r]).max())
             assert drift < tol, f"{key}: cleaver still moving at reference frame {r} ({drift:.2e} m)"
@@ -81,7 +101,7 @@ def to_tensor(a, device, size=None):
     return t.contiguous(memory_format=torch.channels_last)
 
 
-def resize_cache(rgb, size, chunk=64):
+def resize_cache(rgb, size, chunk=64, verbose=True):
     """Resize a uint8 cache [N, T, H, W, 3] (GPU tensor) to size x size, same antialiased resize as to_tensor."""
     if size == rgb.shape[2]:
         return rgb
@@ -91,7 +111,21 @@ def resize_cache(rgb, size, chunk=64):
     for i in range(0, N * T, chunk):
         x = to_tensor(flat_in[i:i + chunk], rgb.device, size)
         flat_out[i:i + chunk] = (x * 255).round_().clamp_(0, 255).to(torch.uint8).permute(0, 2, 3, 1)
-    print(f"resized cache to {size}px: {out.numel() / 2**30:.2f} GiB", flush=True)
+    if verbose:
+        print(f"resized cache to {size}px: {out.numel() / 2**30:.2f} GiB", flush=True)
+    return out
+
+
+def load_rgb_gpu(keys, size, path=cfg.RGB, device="cuda"):
+    """Read trajectories one at a time, resize on the GPU and keep only the resized uint8 cache [N, T, size, size, 3]
+    (same resize as resize_cache; avoids holding the full-resolution set in memory)."""
+    out = torch.empty((len(keys), cfg.NUM_FRAMES, size, size, 3), dtype=torch.uint8, device=device)
+    with h5py.File(path, "r") as f:
+        for i, k in enumerate(keys):
+            x = torch.from_numpy(f[k]["rgb"][:]).to(device)
+            assert x.shape[0] == cfg.NUM_FRAMES, k
+            out[i] = resize_cache(x[None], size, verbose=False)[0]
+    print(f"GPU cache {out.numel() / 2**30:.2f} GiB at {size}px | {len(keys)} trajectories", flush=True)
     return out
 
 

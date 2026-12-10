@@ -148,8 +148,12 @@ def main():
     torch.backends.cudnn.benchmark = True
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
-    rgb_train = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["train"])), a.image_size)
-    rgb_val = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["validation"])), a.image_size)
+    if cfg.CONTINUOUS:  # larger set: stream + resize per trajectory
+        rgb_train = data.load_rgb_gpu(keys["train"], a.image_size)
+        rgb_val = data.load_rgb_gpu(keys["validation"], a.image_size)
+    else:
+        rgb_train = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["train"])), a.image_size)
+        rgb_val = data.resize_cache(data.to_gpu_cache(data.load_rgb(keys["validation"])), a.image_size)
     torch.cuda.empty_cache()
     train_frames = data.frame_indices(a.stride)
     val_frames = data.frame_indices(1 if not a.smoke else 50)
@@ -167,7 +171,7 @@ def main():
         state_val = torch.as_tensor((s_va - mu) / sd, device="cuda")
     aux = dict(w_state=a.state_weight, w_smooth=a.smooth_weight)
 
-    settings = dict(args=vars(a), dataset=str(cfg.RGB), split=cfg.SPLIT, reference_frame=cfg.REFERENCE_FRAME,
+    settings = dict(args=vars(a), dataset=str(cfg.RGB), dataset_kind=cfg.DATASET, split=cfg.SPLIT, reference_frame=cfg.REFERENCE_FRAME,
                     static_latent_dim=cfg.STATIC_LATENT_DIM, dynamic_latent_dim=cfg.DYNAMIC_LATENT_DIM)
     signature = {k: v for k, v in settings.items() if k != "args"} | {
         k: getattr(a, k) for k in ("static_epochs", "batch_size", "static_batch", "lr", "stride", "detail_size",
@@ -177,7 +181,7 @@ def main():
     model = V6DualEncoder(cfg.STATIC_LATENT_DIM, cfg.DYNAMIC_LATENT_DIM, a.detail_size, state_dim, a.image_size,
                           a.slim).cuda().to(memory_format=torch.channels_last)
     n_params = sum(p.numel() for p in model.parameters())
-    print("Parameters:", n_params, "| pairs", {k: len(v) // 2 for k, v in keys.items()}, flush=True)
+    print("Parameters:", n_params, "| trajectories", {k: len(v) for k, v in keys.items()}, flush=True)
 
     scaler = torch.amp.GradScaler("cuda")
     rng = np.random.default_rng(a.seed)

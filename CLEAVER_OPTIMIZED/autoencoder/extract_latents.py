@@ -18,7 +18,7 @@ from CLEAVER_OPTIMIZED import data
 from CLEAVER_OPTIMIZED.autoencoder.model import load_checkpoint
 
 STATIC_FIELDS = ("target_world", "prepared_tcp", "knife_xy", "start_offset_xy")
-PER_FRAME_FIELDS = ("contact_impulses",)
+PER_FRAME_FIELDS = ("contact_impulses", "qpos")
 
 
 @torch.no_grad()
@@ -31,7 +31,7 @@ def export(model, src_path, dst_path, batch=64, reference=None):
     with h5py.File(src_path, "r") as src, h5py.File(tmp, "w") as dst:
         dst.attrs["reference_frame"] = ref_t
         dst.attrs["sequence_start"] = start
-        keys = sorted(k for k in src if k.startswith("trajectory_"))
+        keys = sorted(k for k in src if k.startswith(data.PREFIX))
         for i, key in enumerate(keys):
             g = src[key]
             rgb = g["rgb"]
@@ -48,7 +48,7 @@ def export(model, src_path, dst_path, batch=64, reference=None):
             out = dst.create_group(key)
             for name, value in g.attrs.items():
                 out.attrs[name] = value
-            out.attrs["pain_label"] = int(g.attrs["label"])
+            out.attrs["pain_label"] = int(g.attrs["pain"] if cfg.CONTINUOUS else g.attrs["label"])
             out.create_dataset("z_static", data=z_static[0].float().cpu().numpy())
             out.create_dataset("z_dynamic", data=z_dynamic, compression="gzip")
             for name in STATIC_FIELDS:

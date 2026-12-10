@@ -59,8 +59,9 @@ class RNNBaseline(nn.Module):
         out = []
         for t in range(T):
             state = self.cell(torch.cat([c, vz, vq], -1), state)
-            y = self.out(state if self.kind == "gru" else state[0])
-            out.append(y)
+            h_t = state if self.kind == "gru" else state[0]
+            y = self.out(h_t)
+            out.append(h_t if collect else y)  # collect: hidden states (inverse map of the inversion)
             vz = obs["z"][:, t] if ("z" in obs and t < n and t % ez == 0) else y[:, :NZ]
             vq = obs["q"][:, t] if ("q" in obs and t < n and t % eq == 0) else y[:, NZ:]
         return torch.stack(out, 1)

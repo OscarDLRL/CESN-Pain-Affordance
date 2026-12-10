@@ -1,0 +1,35 @@
+{
+  "gru": {
+    "hidden": 256,
+    "lr": 0.003,
+    "weight_decay": 0.0001,
+    "scores": {
+      "goal_err_mm": 42.88376488645963,
+      "joint_deg": 4.702828566233317,
+      "image_mse_e3": 7.492501374885992
+    },
+    "best": {
+      "goal_err_mm": 42.88376488645963,
+      "joint_deg": 4.702828566233317,
+      "image_mse_e3": 7.3267734540557425
+    },
+    "configurations": 12
+  },
+  "lstm": {
+    "hidden": 256,
+    "lr": 0.003,
+    "weight_decay": 0.0,
+    "scores": {
+      "goal_err_mm": 44.48610095028992,
+      "joint_deg": 5.010889371236165,
+      "image_mse_e3": 7.457091300575821
+    },
+    "best": {
+      "goal_err_mm": 44.48610095028992,
+      "joint_deg": 5.010889371236165,
+      "image_mse_e3": 7.457091300575821
+    },
+    "configurations": 12
+  },
+  "rule": "Hyperparameters of the GRU / LSTM baselines on validation only (the CESN's size, ridge and regime were also\n    chosen on validation). Grid: hidden TUNE_HIDDEN x learning rate TUNE_LR x weight decay TUNE_WD, seeds TUNE_SEEDS.\n    Score (fixed before running, user 2026-12-07): forecast at TUNE_N steps (20 %), vision + joints observed, context\n    inferred by L-BFGS; the configuration with the lowest sum of goal error, arm joint error and image MSE, each\n    relative to its best value over the kind's grid. Restartable per configuration."
+}

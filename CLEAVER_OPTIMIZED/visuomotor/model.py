@@ -28,6 +28,20 @@ def interval(every, m):
     return every.get(m, 1) if isinstance(every, dict) else int(every)
 
 
+class _SparseRecurrent(torch.autograd.Function):
+    """r @ W with W stored sparse (CSR), with a hand-written backward (PyTorch's own sparse backward is slow):
+    forward (W^T r^T)^T with CSR W^T, backward dL/dr = g W^T = (W g^T)^T with CSR W. W itself is fixed."""
+
+    @staticmethod
+    def forward(ctx, r, Wt, W):
+        ctx.W = W
+        return torch.sparse.mm(Wt, r.T).T
+
+    @staticmethod
+    def backward(ctx, g):
+        return torch.sparse.mm(ctx.W, g.T).T, None, None
+
+
 class VisuomotorCESN:
     def __init__(self, dev, seed=cfg.SEED, n=cfg.RESERVOIR_SIZE, radius=cfg.SPECTRAL_RADIUS, leak=cfg.LEAK_RATE,
                  gain_z=cfg.FEEDBACK_GAIN, gain_q=1.0, mods=MODALITIES):
@@ -63,6 +77,16 @@ class VisuomotorCESN:
         return self.D * sum(NZ if m == "z" else NQ for m in self.mods)
 
     # ------------------------------------------------------------------ rollout
+    def set_sparse(self, on=True):
+        """Use the reservoir's sparsity (~5 % non-zero weights) in the recurrent product. Same results; faster for
+        one episode at a time (online inversion) and large reservoirs, slower for large GPU batches."""
+        self.W_sp = (self.W.T.contiguous().to_sparse_csr(), self.W.contiguous().to_sparse_csr()) if on else None
+        return self
+
+    def _recurrent(self, r):
+        sp = getattr(self, "W_sp", None)
+        return r @ self.W if sp is None else _SparseRecurrent.apply(r, *sp)
+
     def run(self, c, T, obs=None, n=0, every=1, collect=False):
         """Predictions [B, T, NZ+NQ] (features [B, T, D] if collect).
 
@@ -82,7 +106,7 @@ class VisuomotorCESN:
             const = co @ Wc
         out = []
         for t in range(T):
-            r = (1 - self.leak) * r + self.leak * torch.tanh(base + r @ self.W + vz @ self.Wz + vq @ self.Wq)
+            r = (1 - self.leak) * r + self.leak * torch.tanh(base + self._recurrent(r) + vz @ self.Wz + vq @ self.Wq)
             y = const + r @ Wr if have else None
             out.append(torch.cat([co, r], -1) if collect else y)
             sz = "z" in obs and t < n and t % ez == 0

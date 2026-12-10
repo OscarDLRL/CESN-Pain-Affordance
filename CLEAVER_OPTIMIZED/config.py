@@ -10,6 +10,12 @@ RGB = ROOT / "datasets" / "cleaver_extended_workspace_162_complete" / "cleaver_s
 OFFGRID = ROOT / "datasets" / "cleaver_offgrid_48" / "cleaver_same_goal_162.h5"
 OFFGRID_PLAN = OFFGRID.parent / "plan.json"  # 4 off-grid cleaver positions x 6 robot starts
 
+import os
+# CESN_DATASET=continuous switches to the continuous-action dataset (Data_makers/cleaver_continuous.py):
+# action = approach blend s in [0, 1] (side -> over the edge) + reach duration; PAIN = simulated edge contact.
+DATASET = os.environ.get("CESN_DATASET", "binary")
+CONTINUOUS = DATASET == "continuous"
+
 SPLIT_FILE = BASE / "split.json"
 SPLIT = json.loads(SPLIT_FILE.read_text())
 TRAIN = sorted(map(int, SPLIT["train"]))
@@ -29,6 +35,14 @@ SEQ_LEN = NUM_FRAMES - REFERENCE_FRAME  # 222 steps: frames 1..222
 # ---------------------------------------------------------------- autoencoder (V6 dual encoder)
 STATIC_LATENT_DIM = 128
 DYNAMIC_LATENT_DIM = 128
+
+if CONTINUOUS:
+    RGB = ROOT / "datasets" / "cleaver_continuous" / "cleaver_continuous.h5"
+    OFFGRID = RGB  # off-grid cleaver positions live in the same file (split attribute "offgrid")
+    NUM_FRAMES = 248
+    SEQ_LEN = NUM_FRAMES - REFERENCE_FRAME  # 247 steps
+    # smaller latent: the problem is re-scaled for a cheap inversion (cost argument only)
+    STATIC_LATENT_DIM = DYNAMIC_LATENT_DIM = int(os.environ.get("CESN_LATENT", "64"))
 DETAIL_SIZE = 64  # 0 disables the global linear detail branch
 
 # ---------------------------------------------------------------- CESN (configuration B = C161 + ridge 30)

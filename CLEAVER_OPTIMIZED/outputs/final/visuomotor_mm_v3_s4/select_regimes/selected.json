@@ -1,0 +1,20 @@
+{
+  "n": 3000,
+  "leak": 0.12,
+  "gain_q": 3.0,
+  "ridge": 10.0,
+  "training": "md_closed_loop",
+  "how": "no configuration within all three tolerances: lowest relative sum",
+  "scores": {
+    "goal_mm_mean3": 13.361956167585326,
+    "joint_deg": 1.6311074495315552,
+    "xmodal_vision_to_joints_deg": 1.764990210533142
+  },
+  "best": {
+    "goal_mm_mean3": 10.078910187935865,
+    "joint_deg": 1.4835865497589111,
+    "xmodal_vision_to_joints_deg": 1.764990210533142
+  },
+  "candidates": 0,
+  "rule": "Training regime x ridge x joint gain (3000 neurons, chosen by `select`), on validation only.\n\n    Three scores per configuration: (1) goal error at 30 % averaged over the three observation modes (L-BFGS,\n    10 iterations), (2) joint error of autonomous reproduction (true context), (3) cross-modal: joint error when\n    the CESN observes the real visual latent during the whole episode and generates the joints (true context).\n    Candidates: within TOL_MM, TOL_DEG and TOL_XDEG of the best value of each score; among them the cheapest\n    (regimes ordered by fitting cost, REGIMES), ties broken by the goal score. If none meets all three, the lowest\n    sum of the three scores relative to their best values. Criterion (3) was added after a quick check showed that\n    teacher forcing generates the joints worse when the image is observed than when nothing is (decided by the\n    user, 2026-12-07). Also recorded, not in the criterion: joints -> vision latent NRMSE."
+}

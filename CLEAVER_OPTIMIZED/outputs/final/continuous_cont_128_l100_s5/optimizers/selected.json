@@ -1,0 +1,150 @@
+{
+  "iters": 10,
+  "rule": "fewest inverse_lbfgs iterations within 1.0 mm goal and 0.02 s error of the best budget (validation, n=10)",
+  "summary": [
+    {
+      "method": "inverse",
+      "iters": 0,
+      "goal_mm": 47.8226572935457,
+      "s_err": 0.09147691363063844,
+      "reach_err": 13.215755280098824,
+      "pain_ok": 0.9449275362318841,
+      "seconds_per_episode": 0.000142182637616803,
+      "evaluations": 0.0,
+      "updates": 20.0,
+      "count": 345
+    },
+    {
+      "method": "inverse_lbfgs",
+      "iters": 3,
+      "goal_mm": 38.19173274688498,
+      "s_err": 0.06934718207010757,
+      "reach_err": 10.004044473894021,
+      "pain_ok": 0.8956521739130435,
+      "seconds_per_episode": 0.0005241876754882758,
+      "evaluations": 4.008695793151856,
+      "updates": 140.26087379455566,
+      "count": 345
+    },
+    {
+      "method": "inverse_lbfgs",
+      "iters": 5,
+      "goal_mm": 28.13112370803303,
+      "s_err": 0.05002262606487974,
+      "reach_err": 8.727239761705361,
+      "pain_ok": 0.9130434782608695,
+      "seconds_per_episode": 0.0006235034404950136,
+      "evaluations": 6.008695793151856,
+      "updates": 200.26087379455566,
+      "count": 345
+    },
+    {
+      "method": "inverse_lbfgs",
+      "iters": 10,
+      "goal_mm": 24.78997449627139,
+      "s_err": 0.04159653917953804,
+      "reach_err": 8.543586233804724,
+      "pain_ok": 0.9130434782608695,
+      "seconds_per_episode": 0.0015601935361147575,
+      "evaluations": 11.26956558227539,
+      "updates": 358.0869674682617,
+      "count": 345
+    },
+    {
+      "method": "inverse_lbfgs",
+      "iters": 20,
+      "goal_mm": 24.892302276166667,
+      "s_err": 0.04141349626732045,
+      "reach_err": 8.573829595776667,
+      "pain_ok": 0.9188405797101449,
+      "seconds_per_episode": 0.005128346301406028,
+      "evaluations": 16.913043975830078,
+      "updates": 527.3913192749023,
+      "count": 345
+    },
+    {
+      "method": "center_lbfgs",
+      "iters": 5,
+      "goal_mm": 32.37728932525895,
+      "s_err": 0.05941961215221849,
+      "reach_err": 8.90091770935662,
+      "pain_ok": 0.9072463768115943,
+      "seconds_per_episode": 0.0005886138436229279,
+      "evaluations": 6.0028985977172855,
+      "updates": 190.08695793151855,
+      "count": 345
+    },
+    {
+      "method": "center_lbfgs",
+      "iters": 10,
+      "goal_mm": 24.72101643805125,
+      "s_err": 0.04168141559846159,
+      "reach_err": 8.490074611156066,
+      "pain_ok": 0.9130434782608695,
+      "seconds_per_episode": 0.001118679991349632,
+      "evaluations": 11.011594200134278,
+      "updates": 340.3478260040283,
+      "count": 345
+    },
+    {
+      "method": "center_lbfgs",
+      "iters": 20,
+      "goal_mm": 24.899751672884587,
+      "s_err": 0.04143133296806743,
+      "reach_err": 8.573480341252129,
+      "pain_ok": 0.9188405797101449,
+      "seconds_per_episode": 0.004843975541914098,
+      "evaluations": 17.339130401611328,
+      "updates": 530.1739120483398,
+      "count": 345
+    },
+    {
+      "method": "multistart",
+      "iters": 5,
+      "goal_mm": 25.921246894964717,
+      "s_err": 0.044477256056447714,
+      "reach_err": 8.801927562418015,
+      "pain_ok": 0.9130434782608695,
+      "seconds_per_episode": 0.003623712747745837,
+      "evaluations": 6.232789993286133,
+      "updates": 3151.7391967773438,
+      "count": 345
+    },
+    {
+      "method": "multistart",
+      "iters": 10,
+      "goal_mm": 24.861587562023434,
+      "s_err": 0.041565782147581165,
+      "reach_err": 8.55763341070497,
+      "pain_ok": 0.9188405797101449,
+      "seconds_per_episode": 0.007246139939145549,
+      "evaluations": 11.392391586303711,
+      "updates": 5628.347961425781,
+      "count": 345
+    },
+    {
+      "method": "multistart",
+      "iters": 20,
+      "goal_mm": 24.89458972643464,
+      "s_err": 0.041415905916010555,
+      "reach_err": 8.572871533022735,
+      "pain_ok": 0.9188405797101449,
+      "seconds_per_episode": 0.01436642394493928,
+      "evaluations": 19.256159591674805,
+      "updates": 9402.956604003906,
+      "count": 345
+    },
+    {
+      "method": "grid",
+      "iters": 0,
+      "goal_mm": 26.36657526193297,
+      "s_err": 0.04130435097908628,
+      "reach_err": 7.6811594440453295,
+      "pain_ok": 0.9420289855072463,
+      "seconds_per_episode": 0.2133515279708882,
+      "evaluations": 0.0,
+      "updates": 190740.0,
+      "count": 69
+    }
+  ]
+}
