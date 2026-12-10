@@ -14,22 +14,24 @@ Context `theta = [s, reach, goal_x, goal_y]`:
 Pipeline: ManiSkill dataset (897 trajectories, 248 frames) -> autoencoder (128 px, latent 100) -> CESN on
 1 of every 5 frames (50 steps) -> inversion: linear inverse map (first guess) + per-episode L-BFGS (10 iterations).
 
-## 1. Setup on a new machine
+## 1. Setup on a new machine (everything from GitHub)
 
-1. Code: `git clone` the repo and `git checkout MM` (or copy the folder).
-2. Data and trained models (not in git): unpack the transfer archive in the repo root
-   (`tar xf cesn_continuous_transfer.tar` creates `datasets/cleaver_continuous/` and
-   `CLEAVER_OPTIMIZED/outputs/...`). Without it, the `dataset`, `ae_train` and `ae_export` stages rebuild everything
-   (dataset ~20 min, needs ManiSkill; autoencoder ~5 min).
-3. Python env for training (any CUDA GPU; RTX 50xx needs PyTorch >= 2.7 with CUDA >= 12.8):
-   ```
-   conda create -n esn python=3.11 -y && conda activate esn
-   pip install torch --index-url https://download.pytorch.org/whl/cu128   # or newer CUDA wheel
-   pip install "numpy<2" scipy h5py pillow matplotlib
-   ```
-   Versions used on the desktop: torch 2.14.1+cu130, numpy 1.26.4, scipy 1.17.1, h5py 3.16.0.
-4. Only to regenerate the dataset: a ManiSkill env (`pip install mani_skill==3.0.1`, Vulkan driver, an X display);
-   pass it as `PY_SIM`.
+```
+git clone https://github.com/OscarDLRL/CESN-Pain-Affordance.git CESN_Context_Inversion_Pain_Affordance
+cd CESN_Context_Inversion_Pain_Affordance && git checkout MM
+conda create -n esn python=3.11 -y && conda activate esn
+pip install torch --index-url https://download.pytorch.org/whl/cu128   # RTX 50xx: PyTorch >= 2.7, CUDA >= 12.8
+pip install "numpy<2" scipy h5py pillow matplotlib
+PY=$(which python) ./run_continuous.sh
+```
+The first stage (`fetch`) downloads the trained autoencoder and the latents of all 897 trajectories (~60 MB) from the
+release `continuous-data-v1`; that is all the CESN experiments need, so the dataset (2.4 GB) is not downloaded.
+Finished stages (their summaries are in git) are skipped. Versions used on the desktop: torch 2.14.1+cu130,
+numpy 1.26.4, scipy 1.17.1, h5py 3.16.0.
+
+To rebuild the dataset and the autoencoder from scratch (optional): a ManiSkill env (`pip install mani_skill==3.0.1`,
+Vulkan driver, an X display), then `FORCE=1 PY=... PY_SIM=<maniskill python> ./run_continuous.sh dataset ae_train
+ae_export` (dataset ~20 min, autoencoder ~5 min). Results then differ slightly from the published latents.
 
 ## 2. Run
 
